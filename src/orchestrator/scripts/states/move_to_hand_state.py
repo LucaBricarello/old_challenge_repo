@@ -8,7 +8,8 @@ class MoveToHand(smach.State):
 
     def __init__(self, arm_group):
         smach.State.__init__(self,
-                             outcomes=['take_tool', 'from_hand', 'aborted'])
+                             outcomes=['take_tool', 'from_hand', 'aborted'],
+                             input_keys=['command_type'])
 
         self.arm = arm_group
 
