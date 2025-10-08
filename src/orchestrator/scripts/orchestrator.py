@@ -60,12 +60,12 @@ def main():
     # set table position before running (maybe set as rosparams)
     sm.userdata.look_frame = "base_footprint"            # referring frame
 
-    sm.userdata.look_point = (1.0, 0.0, 0.6)        # point to look
+    sm.userdata.look_point = (0.0, 0.0, 0.45)        # point to look
 
-    sm.userdata.look_point_left = (0.8, 0.3, 0.6)
-    sm.userdata.look_point_right = (0.8, -0.3, 0.6)
+    sm.userdata.look_point_left = (0.3, 0.3, 0.4)
+    sm.userdata.look_point_right = (0.3, -0.3, 0.4)
 
-    sm.userdata.operator_position = (0.8, 0, 1)     # supposed operator position
+    sm.userdata.operator_position = (0, 0, 1)     # supposed operator position
 
     # end effector idle pose definition CHANGE
     idle_pose_def = PoseStamped()
@@ -160,7 +160,7 @@ def main():
                                             'aborted':'FAILED'},
                                remapping={'tool_type':'selected_tool'})
         
-        # LUCA add dummy ending
+        # TESTABLE WITH DUMMY ENDING
         # GIAN study how to control gripper joints position and enact drop tool sequence
         # TO FINISH ... add dummy ending by checking previous state
         # closes the gripper starts control on gripper joint position to eventually enact tool drop routine
@@ -190,7 +190,7 @@ def main():
                                             'aborted':'FAILED'},
                                remapping={'branch':'command_type'})
         
-        # LUCA add dummy ending
+        # TESTABLE WITH DUMMY ENDING
         # GIAN study how to control gripper joints position and stop drop tool sequence
         # TO FINISH ... add dummy ending by checking previous state
         # opens the gripper stops control on gripper joint position to eventually enact tool drop routine
@@ -198,7 +198,8 @@ def main():
                                OpenGripper(gripper),
                                transitions={'take_tool':'MOVE_TO_IDLE',
                                             'from_hand':'ADD_TOOL_TO_OBSTACLES',
-                                            'aborted':'FAILED'})
+                                            'aborted':'FAILED'},
+                               remapping={'branch':'command_type'})
         
         # CHRI
         # TO FINISH ... retrieve centroid position from rosparams

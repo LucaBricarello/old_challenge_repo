@@ -28,9 +28,7 @@ from sensor_msgs.msg import Image, CameraInfo
 from vision_msgs.msg import Detection2DArray, Detection2D, ObjectHypothesisWithPose
 from geometry_msgs.msg import PoseStamped, PointStamped
 from cv_bridge import CvBridge
-import message_filters
 
-# Variabile globale per gestire il rate di inferenza
 last_timestamp_computation = 0.0
 
 
@@ -54,15 +52,14 @@ class YoloDetectorNode:
         self.pub_mask = rospy.Publisher("grasp/mask", Image, queue_size=1)
         self.pub_centroid = rospy.Publisher("grasp/centroid", PointStamped, queue_size=1)
 
-        # --- CameraInfo ---
-        self.camera_info_sub = rospy.Subscriber(self.camera_info_topic, CameraInfo, self.camera_info_callback)
-        self.intrinsics = None  # fx, fy, cx, cy
+        # --- Variabili ---
+        self.intrinsics = None
+        self.depth_img = None
 
-        # --- Subscribers sincronizzati RGB + Depth ---
-        rgb_sub = message_filters.Subscriber("/xtion/rgb/image_raw", Image, queue_size=1)
-        depth_sub = message_filters.Subscriber("/xtion/depth_registered/image_raw", Image, queue_size=1)
-        ts = message_filters.ApproximateTimeSynchronizer([rgb_sub, depth_sub], queue_size=1, slop=0.1)
-        ts.registerCallback(self.image_callback)
+        # --- Subscribers ---
+        rospy.Subscriber("/xtion/rgb/image_raw", Image, self.image_callback, queue_size=1)
+        rospy.Subscriber("/xtion/depth_registered/image_raw", Image, self.depth_callback, queue_size=1)
+        self.camera_info_sub = rospy.Subscriber(self.camera_info_topic, CameraInfo, self.camera_info_callback)
 
     def camera_info_callback(self, msg: CameraInfo):
         if self.intrinsics is None:
@@ -73,31 +70,36 @@ class YoloDetectorNode:
                 'cy': msg.K[5]
             }
             rospy.loginfo(f"[YOLO Detector] Camera intrinsics received: {self.intrinsics}")
-            self.camera_info_sub.unregister()  # Ricevuto una volta sola
+            self.camera_info_sub.unregister()
 
-    def image_callback(self, rgb_msg, depth_msg):
+    def depth_callback(self, msg):
+        try:
+            self.depth_img = self.bridge.imgmsg_to_cv2(msg, desired_encoding="passthrough")
+        except Exception as e:
+            rospy.logwarn(f"[YOLO Detector] Depth conversion error: {e}")
+
+    def image_callback(self, rgb_msg):
         global last_timestamp_computation
 
         if self.intrinsics is None:
             rospy.logwarn_once("Intrinsics not yet received, skipping frame")
             return
 
-        actual_timestamp = rospy.get_time()
-
-        # Elabora solo 1 frame al secondo
-        if (actual_timestamp - last_timestamp_computation) < 1.0:
+        if self.depth_img is None:
+            rospy.logwarn_once("Depth image not yet received, skipping frame")
             return
 
-        # Aggiorna il timestamp per la prossima elaborazione
+        actual_timestamp = rospy.get_time()
+        if (actual_timestamp - last_timestamp_computation) < 0.5:
+            return
+
         last_timestamp_computation = actual_timestamp
         rospy.loginfo(f"[YOLO Detector] Processing frame at {actual_timestamp:.2f}s")
 
         try:
-            # Conversione immagini
             cv_img = self.bridge.imgmsg_to_cv2(rgb_msg, desired_encoding="bgr8")
-            depth_img = self.bridge.imgmsg_to_cv2(depth_msg, desired_encoding="passthrough")
 
-            # Inference YOLO
+            # --- YOLO inference ---
             results = self.model.predict(
                 source=cv_img,
                 device=self.device,
@@ -134,7 +136,7 @@ class YoloDetectorNode:
 
                     det_array.detections.append(det)
 
-                    # --- Masks (solo se modello di segmentation) ---
+                    # --- Mask & centroid ---
                     if r.masks is not None:
                         mask = (r.masks.data[i].cpu().numpy() > 0.5).astype(np.uint8)
 
@@ -143,10 +145,9 @@ class YoloDetectorNode:
                         mask_msg.header = rgb_msg.header
                         self.pub_mask.publish(mask_msg)
 
-                        # Estrai punti validi
                         ys, xs = np.where(mask > 0)
                         if len(xs) > 0:
-                            zs = depth_img[ys, xs]
+                            zs = self.depth_img[ys, xs]
                             valid = zs > 0
                             if np.any(valid):
                                 xs = xs[valid]
@@ -156,10 +157,8 @@ class YoloDetectorNode:
                                 X = (xs - self.intrinsics['cx']) * zs / self.intrinsics['fx']
                                 Y = (ys - self.intrinsics['cy']) * zs / self.intrinsics['fy']
                                 Z = zs
-
                                 centroid = np.array([X.mean(), Y.mean(), Z.mean()])
 
-                                # Pubblica centroid come PointStamped
                                 centroid_msg = PointStamped()
                                 centroid_msg.header = rgb_msg.header
                                 centroid_msg.point.x = float(centroid[0])
@@ -167,7 +166,6 @@ class YoloDetectorNode:
                                 centroid_msg.point.z = float(centroid[2])
                                 self.pub_centroid.publish(centroid_msg)
 
-                                # Pubblica pose
                                 pose = PoseStamped()
                                 pose.header = rgb_msg.header
                                 pose.pose.position.x = centroid[0]
@@ -193,13 +191,15 @@ class YoloDetectorNode:
             # Pubblica Detection2DArray
             self.pub_detections.publish(det_array)
 
-            # Debug
             if self.show_window:
-                cv2.imshow("YOLO Detections + Segmentation", annotated)
-                cv2.waitKey(1)
+                try:
+                    cv2.imshow("YOLO Detections + Segmentation", annotated)
+                    cv2.waitKey(1)
+                except cv2.error:
+                    pass
 
         except Exception as e:
-            rospy.logerr(f"[YOLO Detector] Error during YOLO inference: {e}")
+            rospy.logerr(f"[YOLO Detector] Error during inference: {e}")
 
 
 if __name__ == "__main__":

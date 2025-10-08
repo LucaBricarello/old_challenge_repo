@@ -61,13 +61,15 @@ class LookForTools(smach.State):
         rospy.loginfo(f"Moving head to search for tools")
 
         # save starting time
+        starting_time = rospy.Time.now()
         # set timeout value
+        timeout_look_for_tool = rospy.Duration(30.0) # 30 sec
 
         while 1:# all 4 objects have not been found :
         
-            #if # check for timeout :
-            #    rospy.logwarn("Timeout expired.")
-            #    return 'aborted'
+            if (rospy.Time.now() - starting_time) > timeout_look_for_tool :
+                rospy.logwarn("Timeout expired.")
+                return 'aborted'
             
             rospy.loginfo(f"Moving head to right")
 
@@ -81,17 +83,19 @@ class LookForTools(smach.State):
             goal.pointing_axis.y = 0.0
             goal.pointing_axis.z = 1.0
 
+            goal.max_velocity = 0.3  # <-- controlla la velocità di movimento (rad/s)
+
             # Imposta asse e durata
             goal.pointing_frame = "xtion_optical_frame"
             goal.min_duration = rospy.Duration(1.0)
 
             # Invia goal
-            self.client.send_goal_and_wait(goal)
+            self.client.send_goal(goal)
+            self.client.wait_for_result(rospy.Duration(1.0))  # Attende che il goal sia accettato
 
-            state = self.client.get_state()
-
-            #while state == # in movement :
-                #wait
+            # Attesa extra per completare il movimento
+            move_duration = 6.0  # secondi fissi o calcolati dinamicamente
+            rospy.sleep(move_duration)
 
             rospy.loginfo(f"Moving head to left")
 
@@ -105,17 +109,19 @@ class LookForTools(smach.State):
             goal.pointing_axis.y = 0.0
             goal.pointing_axis.z = 1.0
 
+            goal.max_velocity = 0.3  # <-- controlla la velocità di movimento (rad/s)
+
             # Imposta asse e durata
             goal.pointing_frame = "xtion_optical_frame"
             goal.min_duration = rospy.Duration(1.0)
 
             # Invia goal
-            self.client.send_goal_and_wait(goal)
+            self.client.send_goal(goal)
+            self.client.wait_for_result(rospy.Duration(1.0))  # Attende che il goal sia accettato
 
-            state = self.client.get_state()
-
-            #while state == # in movement :
-                #wait
+            # Attesa extra per completare il movimento
+            move_duration = 6.0  # secondi fissi o calcolati dinamicamente
+            rospy.sleep(move_duration)
 
 
         # save all objects centroid (with label) in rosparameters

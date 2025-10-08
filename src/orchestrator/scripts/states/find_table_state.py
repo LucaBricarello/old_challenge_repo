@@ -35,7 +35,7 @@ class FindTable(smach.State):
 
             n = np.array([resp.normal.x, resp.normal.y, resp.normal.z])
             d = resp.d
-            centroid = np.array([resp.centroid.x, resp.centroid.y, resp.centroid.z])
+            centroid = np.array([resp.table_center.x, resp.table_center.y, resp.table_center.z])
 
             rospy.loginfo(f"Table plane received:\n  normal={n}\n  d={d:.3f}\n  centroid={centroid}")
 
