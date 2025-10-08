@@ -70,13 +70,13 @@ def main():
         table_dims = [1, 2, 0.00001]
 
         # definizione box
-        box = SolidPrimitive()
-        box.type = SolidPrimitive.BOX
-        box.dimensions = table_dims  # [x, y, z]
+        #box = SolidPrimitive()
+        #box.type = SolidPrimitive.BOX
+        #box.dimensions = table_dims  # [x, y, z]
 
         # computing table_pose
         table_pose = PoseStamped()
-        table_pose.header.frame_id = "base_link"
+        table_pose.header.frame_id = "base_footprint"
         table_pose.header.stamp = rospy.Time.now()
 
         table_pose.pose.position.x = table_resp.table_center.x

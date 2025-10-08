@@ -1,5 +1,7 @@
-# request is empty
+# request
+string selected_tool
 ---
+# responde
 geometry_msgs/PoseStamped pose
 bool success
 string message

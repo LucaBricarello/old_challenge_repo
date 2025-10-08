@@ -3,9 +3,11 @@ import smach
 import rospy
 import actionlib
 from control_msgs.msg import PointHeadAction, PointHeadGoal
+from sensor_msgs.msg import Image
+from geometry_msgs.msg import PoseStamped, PointStamped
 
 class LookForTools(smach.State):
-    def __init__(self):
+    def __init__(self, scene):
         smach.State.__init__(self,
                              outcomes=['succeeded', 'aborted'],
                              input_keys=['target_point_right', 'target_point_left', 'target_frame'])
@@ -15,14 +17,32 @@ class LookForTools(smach.State):
         self.client.wait_for_server()
         rospy.loginfo("Connected to head action server.")
 
+        self.scene = scene
+
+        self.object_list = ['screwdriver', 'hammer', 'wrench', 'plier'] # GET FROM ROSPARAMETERS LATER
+
         # subscription to object detection node topic
-        rospy.loginfo("Connected to head action server.")
+        # subscribers (just store last messages; do not compute)
+        rospy.Subscriber(self.mask_topic, Image, self.mask_cb, queue_size=1)
+        rospy.Subscriber(self.depth_topic, Image, self.depth_cb, queue_size=1)
+        rospy.Subscriber(self.centroid_topic, PointStamped, self.centroid_cb, queue_size=1)
+        rospy.loginfo("Connected to object detection node.")
 
-    def obj_det_callback(self, obj_det_msg):
+    # subscribers just store last message + timestamp
+    def mask_cb(self, msg):
+        with self.lock:
+            self.latest_mask = msg
+            self.latest_mask_time = rospy.Time.now()
 
-        # save in global variable objects identified
+    def depth_cb(self, msg):
+        with self.lock:
+            self.latest_depth = msg
+            self.latest_depth_time = rospy.Time.now()
 
-        return
+    def centroid_cb(self, msg):
+        with self.lock:
+            self.latest_centroid = msg
+            self.latest_centroid_time = rospy.Time.now()
 
     def execute(self, userdata):
 

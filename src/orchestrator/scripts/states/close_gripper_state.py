@@ -11,6 +11,8 @@ class CloseGripper(smach.State):
         self.gripper = gripper_group
         self.joint_positions = {}
         rospy.Subscriber("/joint_states", JointState, self.joint_state_callback)
+
+        self.previous_state =
     
     def joint_state_callback(self, msg):
 
@@ -27,6 +29,19 @@ class CloseGripper(smach.State):
         rospy.loginfo("Closing gripper and monitoring position...")
         rospy.sleep(0.2)
 
+
+
+        # DUMMY ENDING - FOR DEBUGGING PURPOSES
+
+        if self.previous_state == 'MOVE_TO_TOOL':
+            return 'take_tool'
+        
+        elif self.previous_state == 'MOVE_TO_HAND':
+            return 'from_hand'
+        
+        else:
+            rospy.logerr("CloseGripper state called from unknown previous state!")
+            return 'aborted'
 
 
         # maybe run the following code with a thread (NON MI PIACE MOLTO PERCHé POI BISOGNA STOPPARE IL THREAD QUANDO PARTE LA OPEING GRIPPER PROCEDURE) and return here so the state machine can continue working
