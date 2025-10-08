@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+import rospy
+import smach
+import moveit_commander
+
+from geometry_msgs.msg import PoseStamped
+
+from states.look_at_point_state import LookAtPoint
+from states.find_table_state import FindTable
+from states.look_for_tool_state import LookForTools
+from states.wait_command_state import WaitCommand
+from states.look_tool_centroid_state import LookToolCentroid
+from states.search_hand_state import SearchHand
+from states.close_gripper_state import CloseGripper
+from states.open_gripper_state import OpenGripper
+from states.move_to_idle_state import MoveToIdle
+from states.move_centroid_pose_state import MoveCentroidPose
+from states.move_to_hand_state import MoveToHand
+from states.move_to_tool_state import MoveToTool
+from states.remove_tool_from_obstacles_state import RemoveToolFromObstacles
+from states.add_tool_to_obstacles_state import AddToolToObstacles
+
+def main():
+
+    rospy.init_node('tiago_state_machine')
+
+
+
+    # inizializzazione unica
+    moveit_commander.roscpp_initialize([])
+    scene = moveit_commander.PlanningSceneInterface()
+    arm = moveit_commander.MoveGroupCommander("arm")
+    arm.set_end_effector_link("gripper_grasping_frame")
+    print("Planning frame is:", arm.get_planning_frame()) # if not base_footprint change
+
+    arm.set_goal_position_tolerance(0.02)
+    arm.set_goal_orientation_tolerance(0.05)
+    arm.set_planning_time(5.0)
+
+    gripper = moveit_commander.MoveGroupCommander("gripper")
+
+
+    rospy.sleep(1.0)  # tempo per inizializzare la scena
+
+
+
+    sm = smach.StateMachine(outcomes=['DONE', 'FAILED'])
+
+    # set table position before running (maybe set as rosparams)
+    sm.userdata.look_frame = "base_footprint"            # referring frame
+
+    sm.userdata.look_point = (1.0, 0.0, 0.6)        # point to look
+
+    sm.userdata.look_point_left = (0.8, 0.3, 0.6)
+    sm.userdata.look_point_right = (0.8, -0.3, 0.6)
+
+    sm.userdata.operator_position = (0.8, 0, 1)     # supposed operator position
+
+    # end effector idle pose definition CHANGE
+    idle_pose_def = PoseStamped()
+
+    idle_pose_def.header.frame_id = "base_footprint" 
+    idle_pose_def.pose.position.x = 0
+    idle_pose_def.pose.position.y = 0
+    idle_pose_def.pose.position.z = 0
+    idle_pose_def.pose.orientation.x = 0
+    idle_pose_def.pose.orientation.y = 0
+    idle_pose_def.pose.orientation.z = 0
+    idle_pose_def.pose.orientation.w = 0
+
+    sm.userdata.idle_pose = idle_pose_def
+
+
+    with sm:
+
+        # DONE
+        # moves head to look at table position
+        smach.StateMachine.add('LOOK_AT_POINT',
+                               LookAtPoint(),
+                               transitions={'succeeded':'FIND_TABLE',
+                                            'aborted':'FAILED'},
+                               remapping={'target_point':'look_point',
+                                          'target_frame':'look_frame'})
+        
+        # TO FINISH
+        # retrieves table plane equation, adds table as obstacle
+        smach.StateMachine.add('FIND_TABLE',
+                               FindTable(),
+                               transitions={'succeeded':'LOOK_FOR_TOOLS',
+                                            'aborted':'FAILED'})
+        
+        # TO FINISH
+        # look left and right to search for tools, memorize centroid, add as obstacles
+        smach.StateMachine.add('LOOK_FOR_TOOLS',
+                               LookForTools(),
+                               transitions={'succeeded':'WAIT_COMMAND',
+                                            'aborted':'FAILED'},
+                               remapping={'target_point_right':'look_point_right',
+                                          'target_point_left':'look_point_left',
+                                          'target_frame':'look_frame'})
+        
+        # DONE
+        # waits for operator command
+        smach.StateMachine.add('WAIT_COMMAND',
+                               WaitCommand(),
+                               transitions={'take_tool':'LOOK_TOOL_CENTROID',
+                                            'from_hand':'SEARCH_HAND',
+                                            'aborted':'WAIT_COMMAND',
+                                            'close':'DONE'},
+                               remapping={'tool_type':'selected_tool'})
+        
+        # TO FINISH
+        # retrieves memorized tool centroid position from fixed rosparams and looks at that position
+        smach.StateMachine.add('LOOK_TOOL_CENTROID',
+                               LookToolCentroid(),
+                               transitions={'succeeded':'REMOVE_TOOL_FROM_OBSTACLES',
+                                            'aborted':'FAILED'},
+                               remapping={'tool_type':'selected_tool'})
+        
+        # DONE
+        # removes tool given in input from obstacle list
+        smach.StateMachine.add('REMOVE_TOOL_FROM_OBSTACLES',
+                               RemoveToolFromObstacles(scene),
+                               transitions={'succeeded':'MOVE_TO_TOOL',
+                                            'aborted':'FAILED'},
+                               remapping={'tool_type':'selected_tool'})
+        
+        # TO FINISH
+        # calls grasp pose srv and moves gripper to grasp pose (could implement pre grasp pose here)
+        smach.StateMachine.add('MOVE_TO_TOOL',
+                               MoveToTool(arm),
+                               transitions={'succeeded':'CLOSE_GRIPPER',
+                                            'aborted':'FAILED'},
+                               remapping={'tool_type':'selected_tool'})
+        
+        # TO FINISH
+        # closes the gripper starts control on gripper joint position to eventually enact tool drop routine
+        smach.StateMachine.add('CLOSE_GRIPPER',
+                               CloseGripper(gripper),
+                               transitions={'take_tool':'SEARCH_HAND',
+                                            'from_hand':'MOVE_CENTROID_POSE',
+                                            'aborted':'FAILED'})
+        
+        # DONE
+        # moves camera to look at position where operator is supposed to be (fixed at start)
+        smach.StateMachine.add('SEARCH_HAND',
+                               SearchHand(),
+                               transitions={'succeeded':'MOVE_TO_HAND',
+                                            'aborted':'FAILED'},
+                               remapping={'target_point':'operator_position',
+                                          'target_frame':'look_frame'})
+        
+        # TO FINISH
+        # retrives hand position in space and moves gripper to that position with predefined orientation
+        smach.StateMachine.add('MOVE_TO_HAND',
+                               MoveToHand(arm),
+                               transitions={'take_tool':'OPEN_GRIPPER',
+                                            'from_hand':'CLOSE_GRIPPER',
+                                            'aborted':'FAILED'})
+        
+        # TO FINISH
+        # opens the gripper stops control on gripper joint position to eventually enact tool drop routine
+        smach.StateMachine.add('OPEN_GRIPPER',
+                               OpenGripper(gripper),
+                               transitions={'take_tool':'MOVE_TO_IDLE',
+                                            'from_hand':'ADD_TOOL_TO_OBSTACLES',
+                                            'aborted':'FAILED'})
+        
+        # TO FINISH
+        # retrieve selected tool centroid from rosparams, move to that position with predefined orientation
+        smach.StateMachine.add('MOVE_CENTROID_POSE',
+                               MoveCentroidPose(arm),
+                               transitions={'succeeded':'OPEN_GRIPPER',
+                                            'aborted':'FAILED'},
+                               remapping={'tool_type':'selected_tool'})
+
+        # DONE
+        # adds tool given in input to obstacle list
+        smach.StateMachine.add('ADD_TOOL_TO_OBSTACLES',
+                               AddToolToObstacles(scene),
+                               transitions={'succeeded':'MOVE_TO_IDLE',
+                                            'aborted':'FAILED'},
+                               remapping={'tool_type':'selected_tool'})
+
+        # DONE
+        # moves gripper to idle pose (Idle pose defined as rosparameter)
+        smach.StateMachine.add('MOVE_TO_IDLE',
+                               MoveToIdle(arm),
+                               transitions={'succeeded':'WAIT_COMMAND',
+                                            'aborted':'FAILED'},
+                               remapping={'target_pose':'idle_pose'})
+
+    outcome = sm.execute()
+    rospy.loginfo(f"State machine finished with outcome: {outcome}")
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+import smach
+import rospy
+
+class WaitCommand(smach.State):
+    def __init__(self):
+        smach.State.__init__(self,
+                             outcomes=['take_tool', 'from_hand', 'aborted', 'close'],
+                             output_keys=['tool_type'])
+
+        rospy.loginfo("WaitCommand state initialized.")
+
+    def execute(self, userdata):
+        rospy.loginfo("Insert command:")
+
+        # Legge il comando da terminale
+        command = input("Command (take_tool/from_hand/turn_off): ").strip()
+
+        if command == 'take_tool':
+            # Legge il nome dello strumento
+            tool_name = input("Which tool to pick? ").strip().lower()
+
+            # Controlla che sia un tool valido
+            valid_tools = ['screwdriver', 'wrench', 'torch', 'pliers']
+
+            if tool_name not in valid_tools:
+                rospy.logwarn(f"Invalid tool '{tool_name}'. Valid options are: {valid_tools}")
+                userdata.tool_type = None
+                return 'aborted'
+
+            rospy.loginfo(f"Selected tool: {tool_name}")
+            userdata.tool_type = tool_name
+            return 'take_tool'
+
+        elif command == 'from_hand':
+            rospy.loginfo("Command: take tool from hand.")
+            userdata.tool_type = None
+            return 'from_hand'
+        
+        elif command == 'from_hand':
+            rospy.loginfo("Command: take tool from hand.")
+            userdata.tool_type = None
+            return 'close'
+
+        else:
+            rospy.logwarn("Invalid command. Aborting.")
+            userdata.tool_type = None
+            return 'aborted'

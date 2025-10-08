@@ -1,0 +1,5 @@
+<launch>
+    <node pkg="perception_pkg" type="skeleton_tracking.py" name="holistic_hands_tracking_node" output="screen">
+        <param name="disp_result" value="no"/>
+    </node>
+</launch>

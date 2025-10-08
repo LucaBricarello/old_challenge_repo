@@ -1,0 +1,11 @@
+torch
+torchvision
+torchaudio
+mediapipe
+opencv-python
+numpy
+rospkg
+catkin_pkg
+opencv-python
+ultralytics
+scikit-learn

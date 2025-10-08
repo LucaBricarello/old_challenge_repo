@@ -1,0 +1,5 @@
+# request is empty
+---
+geometry_msgs/PoseStamped pose
+bool success
+string message
