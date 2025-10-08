@@ -131,7 +131,8 @@ def main():
                                             'from_hand':'SEARCH_HAND',
                                             'aborted':'WAIT_COMMAND',
                                             'close':'DONE'},
-                               remapping={'tool_type':'selected_tool'})
+                               remapping={'tool_type':'selected_tool',
+                                          'branch':'command_type'})
         
         # CHRI
         # TO FINISH ... retrieve centroid position from rosparams
@@ -167,7 +168,8 @@ def main():
                                CloseGripper(gripper),
                                transitions={'take_tool':'SEARCH_HAND',
                                             'from_hand':'MOVE_CENTROID_POSE',
-                                            'aborted':'FAILED'})
+                                            'aborted':'FAILED'},
+                               remapping={'branch':'command_type'})
         
         # DONE (READY FOR TESTING)
         # moves camera to look at position where operator is supposed to be (fixed at start)
@@ -185,7 +187,8 @@ def main():
                                MoveToHand(arm),
                                transitions={'take_tool':'OPEN_GRIPPER',
                                             'from_hand':'CLOSE_GRIPPER',
-                                            'aborted':'FAILED'})
+                                            'aborted':'FAILED'},
+                               remapping={'branch':'command_type'})
         
         # LUCA add dummy ending
         # GIAN study how to control gripper joints position and stop drop tool sequence

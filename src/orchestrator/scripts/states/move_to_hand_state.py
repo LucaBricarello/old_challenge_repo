@@ -8,7 +8,7 @@ class MoveToHand(smach.State):
 
     def __init__(self, arm_group):
         smach.State.__init__(self,
-                             outcomes=['succeeded', 'aborted'])
+                             outcomes=['take_tool', 'from_hand', 'aborted'])
 
         self.arm = arm_group
 
@@ -54,9 +54,17 @@ class MoveToHand(smach.State):
             self.group.stop()
             self.group.clear_pose_targets()
 
+            branch = userdata.command_type
+
             if result:
                 rospy.loginfo("Reached target pose successfully.")
-                return 'succeeded'
+                if branch == 'tool':
+                    return 'take_tool'
+                elif branch == 'hand':
+                    return 'from_hand'
+                else:
+                    rospy.logerr("Unexpected Error: MoveToHand")
+                    return 'aborted'
             else:
                 rospy.logerr("Execution failed.")
                 return 'aborted'

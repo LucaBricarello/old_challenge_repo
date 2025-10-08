@@ -6,13 +6,12 @@ from sensor_msgs.msg import JointState
 class CloseGripper(smach.State):
     def __init__(self, gripper_group):
         smach.State.__init__(self,
-                             outcomes=['take_tool', 'from_hand', 'aborted'])
+                             outcomes=['take_tool', 'from_hand', 'aborted'],
+                             input_keys=['previous_state_in'])
 
         self.gripper = gripper_group
         self.joint_positions = {}
         rospy.Subscriber("/joint_states", JointState, self.joint_state_callback)
-
-        self.previous_state =
     
     def joint_state_callback(self, msg):
 
@@ -21,6 +20,8 @@ class CloseGripper(smach.State):
                 self.joint_positions[name] = pos
 
     def execute(self, userdata):
+
+        branch = userdata.command_type
 
         # Send close command but don't wait
         self.gripper.set_joint_value_target([0.0, 0.0])
@@ -33,10 +34,10 @@ class CloseGripper(smach.State):
 
         # DUMMY ENDING - FOR DEBUGGING PURPOSES
 
-        if self.previous_state == 'MOVE_TO_TOOL':
+        if branch == 'tool':
             return 'take_tool'
         
-        elif self.previous_state == 'MOVE_TO_HAND':
+        elif branch == 'hand':
             return 'from_hand'
         
         else:

@@ -5,6 +5,7 @@ import actionlib
 from control_msgs.msg import PointHeadAction, PointHeadGoal
 from sensor_msgs.msg import Image
 from geometry_msgs.msg import PoseStamped, PointStamped
+import threading
 
 class LookForTools(smach.State):
     def __init__(self, scene):
@@ -20,6 +21,13 @@ class LookForTools(smach.State):
         self.scene = scene
 
         self.object_list = ['screwdriver', 'hammer', 'wrench', 'plier'] # GET FROM ROSPARAMETERS LATER
+
+        # params
+        self.mask_topic = rospy.get_param("~mask_topic", "/grasp/mask")
+        self.depth_topic = rospy.get_param("~depth_topic", "/xtion/depth_registered/image_raw")
+        self.centroid_topic = rospy.get_param("~centroid_topic", "/grasp/centroid")
+
+        self.lock = threading.Lock()
 
         # subscription to object detection node topic
         # subscribers (just store last messages; do not compute)
@@ -55,11 +63,11 @@ class LookForTools(smach.State):
         # save starting time
         # set timeout value
 
-        while # all 4 objects have not been found :
+        while 1:# all 4 objects have not been found :
         
-            if # check for timeout :
-                rospy.logwarn("Timeout expired.")
-                return 'aborted'
+            #if # check for timeout :
+            #    rospy.logwarn("Timeout expired.")
+            #    return 'aborted'
             
             rospy.loginfo(f"Moving head to right")
 
@@ -82,7 +90,7 @@ class LookForTools(smach.State):
 
             state = self.client.get_state()
 
-            while state == # in movement :
+            #while state == # in movement :
                 #wait
 
             rospy.loginfo(f"Moving head to left")
@@ -106,7 +114,7 @@ class LookForTools(smach.State):
 
             state = self.client.get_state()
 
-            while state == # in movement :
+            #while state == # in movement :
                 #wait
 
 

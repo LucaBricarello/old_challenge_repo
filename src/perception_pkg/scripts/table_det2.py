@@ -1,4 +1,24 @@
 #!/usr/bin/env python3
+import os
+import sys
+
+# --- FORCE USE OF VIRTUAL ENV ---
+pkg_path = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+venv_python = os.path.join(pkg_path, ".pvenv/bin/python")
+
+if not os.path.exists(venv_python):
+    print(f"[ERROR] Virtualenv not found at {venv_python}")
+    sys.exit(1)
+
+if sys.executable != venv_python:
+    os.execv(venv_python, [venv_python] + sys.argv)
+
+# --- ADD ROS PYTHON PATH SO rospy AND rospkg WORK INSIDE VENV ---
+ros_python_path = "/opt/ros/noetic/lib/python3/dist-packages"
+if ros_python_path not in sys.path:
+    sys.path.insert(0, ros_python_path)
+
+
 import rospy
 import cv2
 import numpy as np

@@ -20,8 +20,12 @@ class LookToolCentroid(smach.State):
         selected_tool = userdata.tool_type
 
         # retrive selected_tool centroid position and frame from rosparams
-        point = 
-        frame = 
+        #point = 
+        #frame =
+
+        # dummy
+        point = (0, 0, 0)
+        frame = "base_footprint"
 
         rospy.loginfo(f"Moving head to look at tool {selected_tool}, coordinates {point} in frame '{frame}'")
 

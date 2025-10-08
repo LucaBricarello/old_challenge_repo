@@ -6,7 +6,7 @@ class WaitCommand(smach.State):
     def __init__(self):
         smach.State.__init__(self,
                              outcomes=['take_tool', 'from_hand', 'aborted', 'close'],
-                             output_keys=['tool_type'])
+                             output_keys=['tool_type', 'command_type'])
 
         rospy.loginfo("WaitCommand state initialized.")
 
@@ -30,15 +30,17 @@ class WaitCommand(smach.State):
 
             rospy.loginfo(f"Selected tool: {tool_name}")
             userdata.tool_type = tool_name
+            userdata.command_type = 'tool'
             return 'take_tool'
 
         elif command == 'from_hand':
             rospy.loginfo("Command: take tool from hand.")
             userdata.tool_type = None
+            userdata.command_type = 'hand'
             return 'from_hand'
         
-        elif command == 'from_hand':
-            rospy.loginfo("Command: take tool from hand.")
+        elif command == 'turn_off':
+            rospy.loginfo("Command: turn_off.")
             userdata.tool_type = None
             return 'close'
 
