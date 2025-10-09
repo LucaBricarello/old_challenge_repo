@@ -6,6 +6,8 @@
 /build/
 /devel/
 /install/
+/build_isolated/
+/devel_isolated/
 
 # Logs and temporary data
 /logs/
