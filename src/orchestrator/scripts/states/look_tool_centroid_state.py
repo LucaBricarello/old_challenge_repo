@@ -3,13 +3,14 @@ import smach
 import rospy
 import actionlib
 from control_msgs.msg import PointHeadAction, PointHeadGoal
+import yaml
 
 class LookToolCentroid(smach.State):
     def __init__(self):
         smach.State.__init__(self,
                              outcomes=['succeeded', 'aborted'],
                              input_keys=['tool_type'])
-
+        self.map_obdet_land_file_path = rospy.get_param("/my_map")
         self.client = actionlib.SimpleActionClient('/head_controller/point_head_action', PointHeadAction)
         rospy.loginfo("Waiting for /head_controller/point_head_action server...")
         self.client.wait_for_server()
@@ -18,10 +19,17 @@ class LookToolCentroid(smach.State):
     def execute(self, userdata):
 
         selected_tool = userdata.tool_type
-
+        try:
+            with open(self.map_obdet_land_file_path, "r") as f:
+                map = yaml.safe_load(f)
+            rospy.loginfo(f"[SLAM] Mappa salvata in {self.map_obdet_land_file_path}")
+        except Exception as e:
+            rospy.logwarn(f"Errore recupero mappa: {e}")
+        
+        tool = map["objects"][selected_tool]
         # retrive selected_tool centroid position and frame from rosparams
-        #point = 
-        #frame =
+        point = tool.point.point
+        frame = tool.point.header.frame_id
 
         # dummy
         point = (0, 0, 0)

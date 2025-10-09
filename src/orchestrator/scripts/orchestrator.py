@@ -2,6 +2,7 @@
 import rospy
 import smach
 import moveit_commander
+import yaml
 
 from geometry_msgs.msg import PoseStamped
 
@@ -52,8 +53,12 @@ def main():
 
     # CHRI
     # set this variables as rosparams
-
-
+    map_obdet_land_file_path = rospy.get_param("/my_map") 
+    try:
+        with open(map_obdet_land_file_path, 'r') as f :
+            yaml.safe_load(f)
+    except Exception as e:
+        rospy.logwarn(f"Errore recupero mappa: {e}")
 
 
 

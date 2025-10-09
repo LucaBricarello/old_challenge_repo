@@ -10,6 +10,8 @@ class SemanticSLAM:
         rospy.init_node("semantic_slam_node", anonymous=True)
         self.script_dir = os.path.dirname(os.path.realpath(__file__))
         self.epsilon = 2
+        self.filepath = rospy.get_param( os.path.join(self.script_dir, "semantic_map.yaml"))
+        rospy.set_param("/map_file", self.filepath)
         # Dizionari indicizzati -> permettono aggiornamenti
         self.landmarks = {}   # key: index_landmark
         self.objects = {}     # key: object_id (o class se non hai un id univoco)
@@ -51,6 +53,7 @@ class SemanticSLAM:
             if dist > self.epsilon:
                 # aggiorna solo se si sposta più di EPSILON
                 self.landmarks[index] = {
+                    "header": msg.point.header,
                     "id": msg.index_landmark,
                     "label": msg.label_landmark,
                     "x": msg.point.point.x_pos,
@@ -64,11 +67,12 @@ class SemanticSLAM:
         else:
             # nuovo landmark
             self.landmarks[index] = {
+                "header": msg.point.header,
                 "id": msg.index_landmark,
                 "label": msg.label_landmark,
-                "x": msg.x_pos,
-                "y": msg.y_pos,
-                "z": msg.z_pos
+                "x": msg.point.point.x_pos,
+                "y": msg.point.point.y_pos,
+                "z": msg.point.point.z_pos
             }
     def object_callback(self, msg):
         """Aggiorna o inserisce oggetto segmentato"""
@@ -86,12 +90,12 @@ class SemanticSLAM:
             "landmarks": self.landmarks,
             "objects": self.objects
         }
-        filepath = rospy.get_param("~map_file", os.path.join(self.script_dir, "semantic_map.yaml"))
+        
         if self.update_flag == True:
             try:
-                with open(filepath, "w") as f:
+                with open(self.filepath, "w") as f:
                     yaml.dump(map_data, f, default_flow_style=False)
-                rospy.loginfo(f"[SLAM] Mappa salvata in {filepath}")
+                rospy.loginfo(f"[SLAM] Mappa salvata in {self.filepath}")
             except Exception as e:
                 rospy.logwarn(f"Errore salvataggio mappa: {e}")
             self.update_flag = False
