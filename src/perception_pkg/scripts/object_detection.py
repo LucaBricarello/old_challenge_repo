@@ -20,16 +20,25 @@ if ros_python_path not in sys.path:
 
 
 import rospy
-import torch
 import cv2
 import numpy as np
 from ultralytics import YOLO
 from sensor_msgs.msg import Image, CameraInfo
-from vision_msgs.msg import Detection2DArray, Detection2D, ObjectHypothesisWithPose
-from geometry_msgs.msg import PoseStamped, PointStamped
+from geometry_msgs.msg import PointStamped
 from cv_bridge import CvBridge
 
+# TF2
+import tf2_ros
+import tf2_geometry_msgs  # per far funzionare transform su PointStamped
+
+# Custom msgs
+from yolo_msgs.msg import DetectedObject, DetectedObjects
+
+
 last_timestamp_computation = 0.0
+
+# Lista oggetti (TODO: spostare in ROSPARAM)
+object_list = ['screwdriver', 'hammer', 'wrench', 'plier']
 
 
 class YoloDetectorNode:
@@ -39,6 +48,8 @@ class YoloDetectorNode:
         self.conf_thres = rospy.get_param("~conf_threshold", 0.5)
         self.show_window = rospy.get_param("~show_window", True)
         self.camera_info_topic = rospy.get_param("~camera_info_topic", "/xtion/rgb/camera_info")
+        self.camera_frame = rospy.get_param("~camera_frame", "xtion_depth_optical_frame")
+        self.target_frame = rospy.get_param("~target_frame", "base_footprint")
 
         rospy.loginfo(f"[YOLO Detector] Loading model {model_path} on CPU...")
         self.model = YOLO(model_path)
@@ -46,15 +57,16 @@ class YoloDetectorNode:
 
         self.bridge = CvBridge()
 
-        # --- Publisher ---
-        self.pub_detections = rospy.Publisher("detections", Detection2DArray, queue_size=1)
-        self.pub_pose = rospy.Publisher("object_poses", PoseStamped, queue_size=1)
-        self.pub_mask = rospy.Publisher("grasp/mask", Image, queue_size=1)
-        self.pub_centroid = rospy.Publisher("grasp/centroid", PointStamped, queue_size=1)
+        # --- Publisher unico ---
+        self.pub_custom = rospy.Publisher("detected_objects", DetectedObjects, queue_size=1)
 
         # --- Variabili ---
         self.intrinsics = None
         self.depth_img = None
+
+        # --- TF2 ---
+        self.tf_buffer = tf2_ros.Buffer()
+        self.tf_listener = tf2_ros.TransformListener(self.tf_buffer)
 
         # --- Subscribers ---
         rospy.Subscriber("/xtion/rgb/image_raw", Image, self.image_callback, queue_size=1)
@@ -108,43 +120,32 @@ class YoloDetectorNode:
                 verbose=False,
             )
 
-            det_array = Detection2DArray()
-            det_array.header = rgb_msg.header
             annotated = cv_img.copy()
+            detected_objects_msg = DetectedObjects()
+            detected_objects_msg.header = rgb_msg.header
 
             for r in results:
                 for i, box in enumerate(r.boxes):
-                    det = Detection2D()
-                    det.header = rgb_msg.header
-
                     cls_id = int(box.cls)
                     score = float(box.conf)
                     label = self.model.names[cls_id]
 
-                    hyp = ObjectHypothesisWithPose()
-                    hyp.id = cls_id
-                    hyp.score = score
-                    det.results.append(hyp)
+                    if label not in object_list:
+                        continue
 
-                    # Bounding box
-                    xyxy = box.xyxy[0].cpu().numpy()
-                    x1, y1, x2, y2 = xyxy
-                    det.bbox.center.x = float((x1 + x2) / 2.0)
-                    det.bbox.center.y = float((y1 + y2) / 2.0)
-                    det.bbox.size_x = float(x2 - x1)
-                    det.bbox.size_y = float(y2 - y1)
+                    obj_msg = DetectedObject()
+                    obj_msg.label = label
+                    obj_msg.confidence = score
 
-                    det_array.detections.append(det)
-
-                    # --- Mask & centroid ---
                     if r.masks is not None:
                         mask = (r.masks.data[i].cpu().numpy() > 0.5).astype(np.uint8)
 
-                        # Pubblica mask
+                        # Maschera -> Image
                         mask_msg = self.bridge.cv2_to_imgmsg(mask * 255, encoding="mono8")
                         mask_msg.header = rgb_msg.header
-                        self.pub_mask.publish(mask_msg)
+                        obj_msg.mask = mask_msg
 
+                        # Calcolo centroid dal depth
                         ys, xs = np.where(mask > 0)
                         if len(xs) > 0:
                             zs = self.depth_img[ys, xs]
@@ -159,22 +160,27 @@ class YoloDetectorNode:
                                 Z = zs
                                 centroid = np.array([X.mean(), Y.mean(), Z.mean()])
 
-                                centroid_msg = PointStamped()
-                                centroid_msg.header = rgb_msg.header
-                                centroid_msg.point.x = float(centroid[0])
-                                centroid_msg.point.y = float(centroid[1])
-                                centroid_msg.point.z = float(centroid[2])
-                                self.pub_centroid.publish(centroid_msg)
+                                # --- Trasforma in base_footprint ---
+                                centroid_cam = PointStamped()
+                                centroid_cam.header.frame_id = self.camera_frame
+                                centroid_cam.header.stamp = rgb_msg.header.stamp
+                                centroid_cam.point.x = float(centroid[0])
+                                centroid_cam.point.y = float(centroid[1])
+                                centroid_cam.point.z = float(centroid[2])
 
-                                pose = PoseStamped()
-                                pose.header = rgb_msg.header
-                                pose.pose.position.x = centroid[0]
-                                pose.pose.position.y = centroid[1]
-                                pose.pose.position.z = centroid[2]
-                                pose.pose.orientation.w = 1.0
-                                self.pub_pose.publish(pose)
-
-                                rospy.loginfo(f"[YOLO Detector] {label} centroid 3D: {centroid}")
+                                try:
+                                    centroid_base = self.tf_buffer.transform(
+                                        centroid_cam, 
+                                        self.target_frame,
+                                        timeout=rospy.Duration(0.5)
+                                    )
+                                    obj_msg.position = centroid_base
+                                    rospy.loginfo(f"[YOLO Detector] {label} centroid base: "
+                                                  f"({centroid_base.point.x:.3f}, "
+                                                  f"{centroid_base.point.y:.3f}, "
+                                                  f"{centroid_base.point.z:.3f})")
+                                except Exception as e:
+                                    rospy.logwarn(f"[YOLO Detector] TF transform failed: {e}")
 
                         # Disegna contorni
                         contours, _ = cv2.findContours((mask * 255).astype(np.uint8),
@@ -183,13 +189,16 @@ class YoloDetectorNode:
                         cv2.drawContours(annotated, contours, -1, (0, 0, 255), 2)
 
                     # Disegna bounding box
+                    xyxy = box.xyxy[0].cpu().numpy()
+                    x1, y1, x2, y2 = xyxy
                     cv2.rectangle(annotated, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0), 2)
                     cv2.putText(annotated, f"{label} {score:.2f}",
                                 (int(x1), int(y1) - 10), cv2.FONT_HERSHEY_SIMPLEX,
                                 0.6, (0, 255, 0), 2)
 
-            # Pubblica Detection2DArray
-            self.pub_detections.publish(det_array)
+                    detected_objects_msg.objects.append(obj_msg)
+
+            self.pub_custom.publish(detected_objects_msg)
 
             if self.show_window:
                 try:

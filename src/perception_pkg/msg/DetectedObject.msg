@@ -1,0 +1,4 @@
+string label
+float32 confidence
+geometry_msgs/PointStamped position
+sensor_msgs/Image mask
