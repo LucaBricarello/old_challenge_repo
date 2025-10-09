@@ -1,0 +1,8 @@
+prefix=/home/christian/Desktop/ROS/I-RIM/challenge_repo/devel_isolated/orchestrator
+
+Name: orchestrator
+Description: Description of orchestrator
+Version: 0.0.0
+Cflags: 
+Libs: -L${prefix}/lib 
+Requires: 

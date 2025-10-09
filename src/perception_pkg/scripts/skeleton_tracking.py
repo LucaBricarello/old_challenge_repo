@@ -124,12 +124,13 @@ class Mediapipe_TrackingNode:
 
                         landmark_pos: HumanLandmarkPosition = HumanLandmarkPosition()
                         # Rotation matrix between the camera of the robot and the frame of the image 
-                        landmark_pos.header.stamp = rospy.Time.now()
+                        landmark_pos.point.header.stamp = rospy.Time.now()
+                        landmark_pos.point.header.frame_id = "/xtion_rgb_optical_frame"
                         landmark_pos.label_landmark = mp.solutions.pose.PoseLandmark(idx).name
                         landmark_pos.index_landmark = idx
-                        landmark_pos.x_pos = z_raw
-                        landmark_pos.y_pos = y_m
-                        landmark_pos.z_pos = x_m
+                        landmark_pos.point.point.x_pos = z_raw
+                        landmark_pos.point.point.y_pos = y_m
+                        landmark_pos.point.point.z_pos = x_m
                         print(landmark_pos)
                         self.landmark_pub.publish(landmark_pos)
 

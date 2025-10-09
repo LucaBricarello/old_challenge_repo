@@ -1,0 +1,2 @@
+orchestrator:perception_pkg
+-G Unix Makefiles -DCATKIN_DEVEL_PREFIX=/home/christian/Desktop/ROS/I-RIM/challenge_repo/devel_isolated -DCMAKE_INSTALL_PREFIX=/home/christian/Desktop/ROS/I-RIM/challenge_repo/install_isolated
