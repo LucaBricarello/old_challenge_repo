@@ -3,5 +3,7 @@
     <node pkg="perception_pkg" type="skeleton_tracking.py" name="holistic_hands_tracking_node" output="screen">
         <param name="rgb_topic" value="/camera/color/image_raw"/>
         <param name="disp_result" value="on"/>
-    </node>
+    </node>    
+   <node pkg="perception_pkg" type="scripts/landmark_objcet_map.py"   name ="landmark_objcet_map_node" output="screen"/>
+    
 </launch>
