@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import rospy
 import smach
-import moveit_commander
+from lib.obstacle_lib import AddSphereObstacle
 from geometry_msgs.msg import PoseStamped
 
 class AddToolToObstacles(smach.State):
@@ -12,49 +12,28 @@ class AddToolToObstacles(smach.State):
         rospy.loginfo("AddToolToObstacles state initialized.")
 
     def execute(self, userdata):
-        tool_name = userdata.tool_type
+        selected_tool = userdata.tool_type
 
-        if not tool_name:
+        if not selected_tool:
             rospy.logerr("No tool_type provided to AddToolToObstacles.")
             return 'aborted'
 
         # Read centroid from parameter server
-        param_path = f"/tools/{tool_name}/centroid"
+        param_path = f"/identified_tools/{selected_tool}/position"
         if not rospy.has_param(param_path):
             rospy.logerr(f"Parameter {param_path} not found!")
             return 'aborted'
 
         centroid = rospy.get_param(param_path)
         if len(centroid) != 3:
-            rospy.logerr(f"Invalid centroid for {tool_name}: {centroid}")
+            rospy.logerr(f"Invalid centroid for {selected_tool}: {centroid}")
             return 'aborted'
+        
+        param_path_frame = f"/identified_tools/{selected_tool}/frame_id"
+        frame_id = centroid = rospy.get_param(param_path_frame)
 
-        # Create the spherical obstacle pose
-        pose = PoseStamped()
-        pose.header.frame_id = "base_footprint"  # or whatever your fixed frame is
-        pose.pose.position.x = centroid[0]
-        pose.pose.position.y = centroid[1]
-        pose.pose.position.z = centroid[2]
-        pose.pose.orientation.w = 1.0
+        obstacle_radius = 0.05
 
-        radius = 0.05  # 5 cm
-        object_name = f"obstacle_{tool_name}"
+        outcome = AddSphereObstacle(selected_tool, centroid, frame_id, obstacle_radius, self.scene)
 
-        rospy.loginfo(f"Adding {object_name} at {centroid} with radius {radius}.")
-
-        try:
-            # Add the spherical obstacle
-            self.scene.add_sphere(object_name, pose, radius)
-            rospy.sleep(1.0)  # small delay to ensure MoveIt scene updates
-
-            # Verify it was added
-            if object_name in self.scene.get_known_object_names():
-                rospy.loginfo(f"{object_name} successfully added to planning scene.")
-                return 'succeeded'
-            else:
-                rospy.logwarn(f"{object_name} not found after addition.")
-                return 'aborted'
-
-        except Exception as e:
-            rospy.logerr(f"Failed to add obstacle: {e}")
-            return 'aborted'
+        return outcome

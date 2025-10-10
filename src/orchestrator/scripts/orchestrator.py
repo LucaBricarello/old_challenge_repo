@@ -53,12 +53,12 @@ def main():
 
     # CHRI
     # set this variables as rosparams
-    map_obdet_land_file_path = rospy.get_param("/my_map") 
-    try:
-        with open(map_obdet_land_file_path, 'r') as f :
-            yaml.safe_load(f)
-    except Exception as e:
-        rospy.logwarn(f"Errore recupero mappa: {e}")
+    #map_obdet_land_file_path = rospy.get_param("/my_map") 
+    #try:
+    #    with open(map_obdet_land_file_path, 'r') as f :
+    #        yaml.safe_load(f)
+    #except Exception as e:
+    #    rospy.logwarn(f"Errore recupero mappa: {e}")
 
 
 
@@ -116,9 +116,7 @@ def main():
                                transitions={'succeeded':'LOOK_FOR_TOOLS',
                                             'aborted':'FAILED'})
         
-        # FRA parte object detection
-        # CHRI parte rosparams
-        # TO FINISH ... rework object detection node to label the detected objects, adapt the grab pose srv to receive the label, implement rosparam server to store the centroid positions and labels, adapt this state
+        # (TESTABLE) (right now code adapted to the detection of only the screwdriver)
         # look left and right to search for tools, memorize centroid, add as obstacles
         smach.StateMachine.add('LOOK_FOR_TOOLS',
                                LookForTools(scene),
@@ -139,8 +137,7 @@ def main():
                                remapping={'tool_type':'selected_tool',
                                           'branch':'command_type'})
         
-        # CHRI
-        # TO FINISH ... retrieve centroid position from rosparams
+        # DONE (READY FOR TESTING)
         # retrieves memorized tool centroid position from fixed rosparams and looks at that position
         smach.StateMachine.add('LOOK_TOOL_CENTROID',
                                LookToolCentroid(),

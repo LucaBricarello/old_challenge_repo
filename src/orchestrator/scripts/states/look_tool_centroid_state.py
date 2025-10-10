@@ -10,7 +10,9 @@ class LookToolCentroid(smach.State):
         smach.State.__init__(self,
                              outcomes=['succeeded', 'aborted'],
                              input_keys=['tool_type'])
-        self.map_obdet_land_file_path = rospy.get_param("/my_map")
+        
+        #self.map_obdet_land_file_path = rospy.get_param("/my_map")
+
         self.client = actionlib.SimpleActionClient('/head_controller/point_head_action', PointHeadAction)
         rospy.loginfo("Waiting for /head_controller/point_head_action server...")
         self.client.wait_for_server()
@@ -19,21 +21,11 @@ class LookToolCentroid(smach.State):
     def execute(self, userdata):
 
         selected_tool = userdata.tool_type
-        try:
-            with open(self.map_obdet_land_file_path, "r") as f:
-                map = yaml.safe_load(f)
-            rospy.loginfo(f"[SLAM] Mappa salvata in {self.map_obdet_land_file_path}")
-        except Exception as e:
-            rospy.logwarn(f"Errore recupero mappa: {e}")
-        
-        tool = map["objects"][selected_tool]
-        # retrive selected_tool centroid position and frame from rosparams
-        point = tool.point.point
-        frame = tool.point.header.frame_id
 
-        # dummy
-        point = (0, 0, 0)
-        frame = "base_footprint"
+        detected_tools = rospy.get_param("/identified_tools", {})
+
+        point = detected_tools[selected_tool]["position"]
+        frame = detected_tools[selected_tool]["frame_id"]
 
         rospy.loginfo(f"Moving head to look at tool {selected_tool}, coordinates {point} in frame '{frame}'")
 
@@ -52,7 +44,12 @@ class LookToolCentroid(smach.State):
         goal.min_duration = rospy.Duration(1.0)
 
         # Invia goal
-        self.client.send_goal_and_wait(goal)
+        self.client.send_goal(goal)
+        self.client.wait_for_result(rospy.Duration(1.0))  # Attende che il goal sia accettato
+
+        # Attesa extra per completare il movimento
+        move_duration = 6.0  # secondi fissi o calcolati dinamicamente
+        rospy.sleep(move_duration)
 
         state = self.client.get_state()
         if state == actionlib.GoalStatus.SUCCEEDED:

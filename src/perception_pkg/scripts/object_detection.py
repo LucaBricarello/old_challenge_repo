@@ -32,7 +32,7 @@ import tf2_ros
 import tf2_geometry_msgs  # per far funzionare transform su PointStamped
 
 # Custom msgs
-from yolo_msgs.msg import DetectedObject, DetectedObjects
+from perception_pkg.msg import DetectedObject, DetectedObjects
 
 
 last_timestamp_computation = 0.0
@@ -58,11 +58,15 @@ class YoloDetectorNode:
         self.bridge = CvBridge()
 
         # --- Publisher unico ---
-        self.pub_custom = rospy.Publisher("/detected_objects", DetectedObjects, queue_size=1)
+        self.pub_custom = rospy.Publisher("detected_objects", DetectedObjects, queue_size=1)
 
         # --- Variabili ---
         self.intrinsics = None
         self.depth_img = None
+
+        # --- Identified tools memory ---
+        self.identified_tools = {}
+        rospy.set_param("/identified_tools", {})  # inizializza param globale vuoto
 
         # --- TF2 ---
         self.tf_buffer = tf2_ros.Buffer()
@@ -120,6 +124,8 @@ class YoloDetectorNode:
                 verbose=False,
             )
 
+            #rospy.loginfo(results)
+
             annotated = cv_img.copy()
             detected_objects_msg = DetectedObjects()
             detected_objects_msg.header = rgb_msg.header
@@ -130,8 +136,8 @@ class YoloDetectorNode:
                     score = float(box.conf)
                     label = self.model.names[cls_id]
 
-                    if label not in object_list:
-                        continue
+                    #if label not in object_list:
+                    #    continue
 
                     obj_msg = DetectedObject()
                     obj_msg.label = label
@@ -180,6 +186,21 @@ class YoloDetectorNode:
                                                   f"({centroid_base.point.x:.3f}, "
                                                   f"{centroid_base.point.y:.3f}, "
                                                   f"{centroid_base.point.z:.3f})")
+                                    
+                                    # --- Salva nei ROS param solo se non già presente ---
+                                    if label not in self.identified_tools:
+                                        self.identified_tools[label] = {
+                                            "position": [
+                                                centroid_base.point.x,
+                                                centroid_base.point.y,
+                                                centroid_base.point.z
+                                            ],
+                                            "frame_id": centroid_base.header.frame_id
+                                        }
+                                        rospy.set_param("/identified_tools", self.identified_tools)
+                                        rospy.loginfo(f"[YOLO Detector] NEW tool added to param server: {label} -> {self.identified_tools[label]}")
+
+
                                 except Exception as e:
                                     rospy.logwarn(f"[YOLO Detector] TF transform failed: {e}")
 

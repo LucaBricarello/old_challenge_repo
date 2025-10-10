@@ -6,6 +6,8 @@ from control_msgs.msg import PointHeadAction, PointHeadGoal
 from sensor_msgs.msg import Image
 from geometry_msgs.msg import PoseStamped, PointStamped
 import threading
+from lib.obstacle_lib import AddSphereObstacle
+
 
 class LookForTools(smach.State):
     def __init__(self, scene):
@@ -20,7 +22,8 @@ class LookForTools(smach.State):
 
         self.scene = scene
 
-        self.object_list = ['screwdriver', 'hammer', 'wrench', 'plier'] # GET FROM ROSPARAMETERS LATER
+        # Lista strumenti da trovare
+        self.object_list = ['screwdriver', 'hammer', 'wrench', 'plier']
 
         # params
         self.mask_topic = rospy.get_param("~mask_topic", "/grasp/mask")
@@ -29,8 +32,7 @@ class LookForTools(smach.State):
 
         self.lock = threading.Lock()
 
-        # subscription to object detection node topic
-        # subscribers (just store last messages; do not compute)
+        # subscribers (solo memorizzano ultimi msg, non usati qui)
         rospy.Subscriber(self.mask_topic, Image, self.mask_cb, queue_size=1)
         rospy.Subscriber(self.depth_topic, Image, self.depth_cb, queue_size=1)
         rospy.Subscriber(self.centroid_topic, PointStamped, self.centroid_cb, queue_size=1)
@@ -63,18 +65,22 @@ class LookForTools(smach.State):
         # save starting time
         starting_time = rospy.Time.now()
         # set timeout value
-        timeout_look_for_tool = rospy.Duration(30.0) # 30 sec
+        timeout_look_for_tool = rospy.Duration(30.0)  # 30 sec
 
-        while 1:# all 4 objects have not been found :
-        
-            if (rospy.Time.now() - starting_time) > timeout_look_for_tool :
-                rospy.logwarn("Timeout expired.")
+        # Recupera lista oggetti già identificati dal param server
+        identified_tools = rospy.get_param("/identified_tools", {})
+
+        # while len(identified_tools) < len(self.object_list):
+        while "Screwdriver" not in identified_tools:
+
+            if (rospy.Time.now() - starting_time) > timeout_look_for_tool:
+                rospy.logwarn("Timeout expired while looking for tools.")
                 return 'aborted'
-            
+
             rospy.loginfo(f"Moving head to right")
 
             goal = PointHeadGoal()
-            goal.target.header.frame_id = frame  # <- frame personalizzato!
+            goal.target.header.frame_id = frame
             goal.target.point.x = point_right[0]
             goal.target.point.y = point_right[1]
             goal.target.point.z = point_right[2]
@@ -82,25 +88,18 @@ class LookForTools(smach.State):
             goal.pointing_axis.x = 0.0
             goal.pointing_axis.y = 0.0
             goal.pointing_axis.z = 1.0
-
-            goal.max_velocity = 0.3  # <-- controlla la velocità di movimento (rad/s)
-
-            # Imposta asse e durata
+            goal.max_velocity = 0.3
             goal.pointing_frame = "xtion_optical_frame"
             goal.min_duration = rospy.Duration(1.0)
 
-            # Invia goal
             self.client.send_goal(goal)
-            self.client.wait_for_result(rospy.Duration(1.0))  # Attende che il goal sia accettato
-
-            # Attesa extra per completare il movimento
-            move_duration = 6.0  # secondi fissi o calcolati dinamicamente
-            rospy.sleep(move_duration)
+            self.client.wait_for_result(rospy.Duration(1.0))
+            rospy.sleep(6.0)
 
             rospy.loginfo(f"Moving head to left")
 
             goal = PointHeadGoal()
-            goal.target.header.frame_id = frame  # <- frame personalizzato!
+            goal.target.header.frame_id = frame
             goal.target.point.x = point_left[0]
             goal.target.point.y = point_left[1]
             goal.target.point.z = point_left[2]
@@ -108,24 +107,26 @@ class LookForTools(smach.State):
             goal.pointing_axis.x = 0.0
             goal.pointing_axis.y = 0.0
             goal.pointing_axis.z = 1.0
-
-            goal.max_velocity = 0.3  # <-- controlla la velocità di movimento (rad/s)
-
-            # Imposta asse e durata
+            goal.max_velocity = 0.3
             goal.pointing_frame = "xtion_optical_frame"
             goal.min_duration = rospy.Duration(1.0)
 
-            # Invia goal
             self.client.send_goal(goal)
-            self.client.wait_for_result(rospy.Duration(1.0))  # Attende che il goal sia accettato
+            self.client.wait_for_result(rospy.Duration(1.0))
+            rospy.sleep(6.0)
 
-            # Attesa extra per completare il movimento
-            move_duration = 6.0  # secondi fissi o calcolati dinamicamente
-            rospy.sleep(move_duration)
+            # Aggiorna lista oggetti dal param server
+            identified_tools = rospy.get_param("/identified_tools", {})
+            rospy.loginfo(f"Identified so far: {list(identified_tools.keys())}")
+
+        # Add al detected tools to moveit obstacle scene
+        for label, info in identified_tools.items():
+            obstacle_radius = 0.05
+            position = info["position"]
+            frame_id = info["frame_id"]
+            AddSphereObstacle(label, position, frame_id, obstacle_radius, self.scene)
 
 
-        # save all objects centroid (with label) in rosparameters
-
-        rospy.loginfo("All tools found.")
+        rospy.loginfo("All tools found!")
+        rospy.loginfo(f"Final tool list (with centroids): {identified_tools}")
         return 'succeeded'
-
