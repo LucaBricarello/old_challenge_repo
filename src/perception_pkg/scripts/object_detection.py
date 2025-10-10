@@ -1,17 +1,6 @@
 #!/usr/bin/env python3
 import os
 import sys
-import rospy
-import cv2
-import numpy as np
-from ultralytics import YOLO
-from sensor_msgs.msg import Image, CameraInfo
-from geometry_msgs.msg import PointStamped
-from cv_bridge import CvBridge
-import tf2_ros
-import tf2_geometry_msgs
-from perception_pkg.msg import DetectedObject, DetectedObjects
-
 
 # --- FORCE USE OF VIRTUAL ENV ---
 pkg_path = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
@@ -29,6 +18,16 @@ ros_python_path = "/opt/ros/noetic/lib/python3/dist-packages"
 if ros_python_path not in sys.path:
     sys.path.insert(0, ros_python_path)
 
+import rospy
+import cv2
+import numpy as np
+from ultralytics import YOLO
+from sensor_msgs.msg import Image, CameraInfo
+from geometry_msgs.msg import PointStamped
+from cv_bridge import CvBridge
+import tf2_ros
+import tf2_geometry_msgs
+from perception_pkg.msg import DetectedObject, DetectedObjects
 
 last_timestamp_computation = 0.0
 object_list = ['screwdriver', 'hammer', 'wrench', 'plier']

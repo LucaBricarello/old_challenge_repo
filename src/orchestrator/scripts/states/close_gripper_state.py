@@ -21,10 +21,23 @@ class CloseGripper(smach.State):
 
     def execute(self, userdata):
         # Send close command but don't wait
-        self.gripper.set_joint_value_target([0.0, 0.0])
+        self.gripper.set_joint_value_target([0.001, 0.001])
         self.gripper.go(wait=False)
 
         rospy.loginfo("Closing gripper and monitoring position...")
+
+
+        # Return state based on command type
+        branch = userdata.command_type
+        if branch == 'tool':
+            return 'take_tool'
+        elif branch == 'hand':
+            return 'from_hand'
+        else:
+            rospy.logerr("CloseGripper state called from unknown branch!")
+            return 'aborted'
+        
+        # this code has to be implemented in a passive node or in a thread that can be stopped when opening the gripper
 
         rate = rospy.Rate(20)  # 20 Hz
         timeout = rospy.Time.now() + rospy.Duration(5)  # safety timeout

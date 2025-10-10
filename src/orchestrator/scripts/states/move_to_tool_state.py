@@ -3,6 +3,8 @@ import rospy
 import smach
 
 from geometry_msgs.msg import PoseStamped
+from perception_pkg.srv import GetGraspPose, GetGraspPoseRequest, GetGraspPoseResponse
+
 
 class MoveToTool(smach.State):
 
@@ -13,8 +15,11 @@ class MoveToTool(smach.State):
 
         self.arm = arm_group
 
-        # add service subscription
-
+        # wait for service
+        service_name = "get_grasp_pose"
+        rospy.loginfo(f"Waiting for service {service_name} ...")
+        rospy.wait_for_service(service_name)
+        self.grasp_srv = rospy.ServiceProxy(service_name, GetGraspPose)
         rospy.loginfo("Connected to service to get tool grasping pose.")
 
         rospy.loginfo("MoveToTool state initialized. Using MoveIt to move arm.")
@@ -22,48 +27,51 @@ class MoveToTool(smach.State):
     def execute(self, userdata):
 
         selected_tool = userdata.tool_type
+        rospy.loginfo(f"[MoveToTool] Requesting grasp pose for tool: {selected_tool}")
 
+        try:
+            req = GetGraspPoseRequest()
+            req.selected_tool = selected_tool
+            resp: GetGraspPoseResponse = self.grasp_srv(req)
+        except rospy.ServiceException as e:
+            rospy.logerr(f"[MoveToTool] Service call failed: {e}")
+            return 'aborted'
 
-        # retrieve selected_tool pose from service (could also be a predefined pose)
+        if not resp.success:
+            rospy.logerr(f"[MoveToTool] Service failed: {resp.message}")
+            return 'aborted'
 
-        # build pose msg
-        target_pose = PoseStamped()
-
-        target_pose.header.frame_id = "base_footprint" 
-        target_pose.pose.position.x = 0 # from service
-        target_pose.pose.position.y = 0 # from service
-        target_pose.pose.position.z = 0 # from service
-        target_pose.pose.orientation.x = 0 # from service
-        target_pose.pose.orientation.y = 0 # from service
-        target_pose.pose.orientation.z = 0 # from service
-        target_pose.pose.orientation.w = 0 # from service
+        target_pose: PoseStamped = resp.pose
+        rospy.loginfo(f"[MoveToTool] Received grasp pose in {target_pose.header.frame_id}: "
+                      f"pos=({target_pose.pose.position.x:.3f}, "
+                      f"{target_pose.pose.position.y:.3f}, "
+                      f"{target_pose.pose.position.z:.3f})")
 
         rospy.loginfo("Moving to tool grasp pose...")
 
         try:
-
             # Imposta la posa target
-            self.group.set_pose_target(target_pose)
+            self.arm.set_pose_target(target_pose)
 
             # Pianifica
-            plan = self.group.plan()
+            #plan = self.arm.plan()
 
-            if not plan or len(plan.joint_trajectory.points) == 0:
-                rospy.logerr("MoveToTool: no plan found!")
-                return 'aborted'
+            #if not plan or len(plan.joint_trajectory.points) == 0:
+            #    rospy.logerr("[MoveToTool] No plan found!")
+            #    return 'aborted'
 
             # Esegui
-            result = self.group.go(wait=True)
-            self.group.stop()
-            self.group.clear_pose_targets()
+            result = self.arm.go(wait=True)
+            self.arm.stop()
+            self.arm.clear_pose_targets()
 
             if result:
-                rospy.loginfo("Reached target pose successfully.")
+                rospy.loginfo("[MoveToTool] Reached target pose successfully.")
                 return 'succeeded'
             else:
-                rospy.logerr("Execution failed.")
+                rospy.logerr("[MoveToTool] Execution failed.")
                 return 'aborted'
 
         except Exception as e:
-            rospy.logerr(f"MoveToTool failed: {e}")
+            rospy.logerr(f"[MoveToTool] Exception during motion: {e}")
             return 'aborted'

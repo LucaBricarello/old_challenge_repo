@@ -37,6 +37,8 @@ class TablePlaneNode:
     def __init__(self):
         rospy.init_node("table_plane_ident")
 
+        self.target_frame = rospy.get_param("~target_frame", "base_footprint")
+
         self.camera_info_topic = rospy.get_param('~camera_info_topic', "/xtion/rgb/camera_info")
 
         self.bridge = CvBridge()
@@ -168,7 +170,7 @@ class TablePlaneNode:
         centro_cam.point.z = centroid[2]
 
         try:
-            centro_base = tf_buffer.transform(centro_cam, "base_link", rospy.Duration(1.0))
+            centro_base = tf_buffer.transform(centro_cam, self.target_frame, rospy.Duration(1.0))
         except Exception as e:
             rospy.logerr(f"TF transform failed: {e}")
             return GetTablePlaneResponse()
@@ -179,7 +181,7 @@ class TablePlaneNode:
         normal_cam.vector.y = n[1]
         normal_cam.vector.z = n[2]
 
-        normal_base = tf_buffer.transform(normal_cam, "base_link", rospy.Duration(1.0))
+        normal_base = tf_buffer.transform(normal_cam, self.target_frame, rospy.Duration(1.0))
         n_base = np.array([normal_base.vector.x, normal_base.vector.y, normal_base.vector.z])
         d_base = -np.dot(n_base, np.array([centro_base.point.x, centro_base.point.y, centro_base.point.z]))
 

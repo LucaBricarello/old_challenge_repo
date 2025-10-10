@@ -36,7 +36,7 @@ def main():
 
     arm.set_goal_position_tolerance(0.02)
     arm.set_goal_orientation_tolerance(0.05)
-    arm.set_planning_time(5.0)
+    arm.set_planning_time(10.0)
 
     gripper = moveit_commander.MoveGroupCommander("gripper")
 
