@@ -42,7 +42,7 @@ class Mediapipe_TrackingNode:
         # Publishers
         self.pub = rospy.Publisher("/hands_pose_tracking/image_annotated", Image, queue_size=1)
         self.landmark_pub = rospy.Publisher("/mediapipe/landmark/position", HumanLandmarkPosition, queue_size=32)
-        self.palm_pub = rospy.Publisher("/mediapipe/palm/pose", HumanLandmarkPose, queue_size=2)
+        self.palm_pub = rospy.Publisher("/mediapipe/pose", HumanLandmarkPose, queue_size=2)
 
         # Subscribers sincronizzati
         rgb_sub = message_filters.Subscriber(rgb_topic, Image)
@@ -69,7 +69,7 @@ class Mediapipe_TrackingNode:
         self.tf_listener = tf2_ros.TransformListener(self.tf_buffer)
 
         self.disp_result = disp_result
-        rospy.loginfo("[RGBDTrackingNode] Initialized. Waiting for synchronized frames...")
+        # rospy.loginfo("[RGBDTrackingNode] Initialized. Waiting for synchronized frames...")
 
     def camera_info_callback(self, msg: CameraInfo):
         if self.intrinsics is None:
@@ -140,7 +140,7 @@ class Mediapipe_TrackingNode:
                             pt_rgb = tf2_geometry_msgs.do_transform_point(pt_depth, transform)                           
                             x_m, y_m, z_m = pt_rgb.point.x, pt_rgb.point.y, pt_rgb.point.z
                             
-                            print(x_m,y_m,z_m)
+                            # print(x_m,y_m,z_m)
                         except Exception as e:
                             rospy.logwarn(f"TF transform failed: {e}")
                             continue
@@ -177,8 +177,8 @@ class Mediapipe_TrackingNode:
                     mp.solutions.pose.PoseLandmark.LEFT_PINKY.value,
                     mp.solutions.pose.PoseLandmark.LEFT_INDEX.value
                 )
-                print("Left palm normal (approx):", normal_left)
-                print("Left palm center (approx):", center_left)
+                # print("Left palm normal (approx):", normal_left)
+                # print("Left palm center (approx):", center_left)
    
                 normal_rgb = PointStamped()
                 normal_rgb.header.stamp = rospy.Time(0)  # ultimo TF disponibile
@@ -221,7 +221,7 @@ class Mediapipe_TrackingNode:
                 palm.plane_norm.z = normal_left[2]
                 
                 
-                print(palm)
+                # print(palm)
                 self.palm_pub.publish(palm)
             except Exception as e:
                 rospy.logwarn(f"Failed to compute left palm normal: {e}")
@@ -235,8 +235,8 @@ class Mediapipe_TrackingNode:
                     mp.solutions.pose.PoseLandmark.RIGHT_PINKY.value,
                     mp.solutions.pose.PoseLandmark.RIGHT_INDEX.value
                 )
-                print("Right palm normal (approx):", normal_right)
-                print("Right palm center (approx):", center_right)
+                # print("Right palm normal (approx):", normal_right)
+                # print("Right palm center (approx):", center_right)
                 
                 normal_rgb = PointStamped()
                 normal_rgb.header.stamp = rospy.Time(0)  # ultimo TF disponibile
@@ -278,6 +278,7 @@ class Mediapipe_TrackingNode:
                 palm.plane_norm.x = normal_right[0]
                 palm.plane_norm.y = normal_right[1]
                 palm.plane_norm.z = normal_right[2]
+                self.palm_pub.publish(palm)
             except Exception as e:
                 rospy.logwarn(f"Failed to compute right palm normal: {e}")
                 
