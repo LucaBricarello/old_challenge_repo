@@ -53,6 +53,8 @@ find_package(catkin REQUIRED COMPONENTS
  add_message_files(
    FILES
   HumanLandmarkPosition.msg
+  DetectedObjects.msg
+  DetectedObject.msg
 )
 
 
@@ -84,6 +86,7 @@ generate_messages(
    geometry_msgs
    std_msgs
    shape_msgs
+   sensor_msgs
 )
 
 ################################################
@@ -191,6 +194,11 @@ endif()
 ## in contrast to setup.py, you can choose the destination
 catkin_install_python(PROGRAMS
     scripts/skeleton_tracking.py
+    scripts/move.py
+    scripts/grasp_pose_srv.py
+    scripts/landmark_objcet_map.py
+    scripts/object_detection.py
+    scripts/table_det2.py
     DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 

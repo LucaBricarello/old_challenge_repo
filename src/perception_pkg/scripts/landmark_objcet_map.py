@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import rospy
 from perception_pkg.msg import HumanLandmarkPosition
+from perception_pkg.msg import DetectedObjects
 import yaml
 import math
 import os
@@ -10,27 +11,17 @@ class SemanticSLAM:
         rospy.init_node("semantic_slam_node", anonymous=True)
         self.script_dir = os.path.dirname(os.path.realpath(__file__))
         self.epsilon = 2
-        self.filepath = rospy.get_param( os.path.join(self.script_dir, "semantic_map.yaml"))
+        self.filepath = os.path.join(self.script_dir, "semantic_map.yaml")
         rospy.set_param("/map_file", self.filepath)
         # Dizionari indicizzati -> permettono aggiornamenti
         self.landmarks = {}   # key: index_landmark
         self.objects = {}     # key: object_id (o class se non hai un id univoco)
         self.update_flag = True
         # Subscriber ai landmark (già trasformati nel frame base)
-        rospy.Subscriber(
-            "/base_frame/human_landmark_posion",
-            HumanLandmarkPosition,
-            self.landmark_callback,
-            queue_size=10
-        )
+        rospy.Subscriber("/base_frame/human_landmark_posion",HumanLandmarkPosition,self.landmark_callback,queue_size=10)
 
         # Subscriber agli oggetti segmentati
-        # rospy.Subscriber(
-        #     "/segmentation/objects",
-        #     # ObjectPosition,
-        #     self.object_callback,
-        #     queue_size=10
-        # )
+        rospy.Subscriber("/segmentation/objects", DetectedObjects,self.object_callback,queue_size=10)
 
         # Timer per salvare periodicamente la mappa
         self.save_period = rospy.get_param("~save_period", 10.0)  # sec
@@ -76,12 +67,40 @@ class SemanticSLAM:
             }
     def object_callback(self, msg):
         """Aggiorna o inserisce oggetto segmentato"""
-        self.objects[msg.object_id] = {
-            "class": msg.object_class,
-            "x": msg.position.x,
-            "y": msg.position.y,
-            "z": msg.position.z
-        }
+        stamp = msg.header.stamp
+        total_obects = msg.objects
+        for  object in total_obects :
+            index_class = object.index_cls
+            new_pos = object.position.point
+            if object in self.objects:
+                old_position = (
+                    self.objects[index_class]["pos_centroid_x"],
+                    self.objects[index_class]["pos_centroid_y"],
+                    self.objects[index_class]["pos_centroid_z"]
+                                )
+                dist = math.dist(old_position,new_pos)
+                
+                # tool position is  changed too much in time 
+                if dist > self.epsilon: 
+                   self.objects[index_class] = {
+                    "class": object.label,
+                    "confidence": object.confidence,
+                    "pos_centroid_x" : object.position.point.x,
+                    "pos_centroid_y": object.position.point.y,
+                    "pos_centroid_z": object.position.point.z        
+                }
+                # else:
+                #     rospy.logdebug(f"[SLAM] Landmark {msg.label_landmark} ignorato (spostamento {dist:.3f} m)")
+            else:
+                self.objects[index_class] = {
+                    "class": object.label,
+                    "confidence": object.confidence,
+                    "pos_centroid_x" : object.position.point.x,
+                    "pos_centroid_y": object.position.point.y,
+                    "pos_centroid_z": object.position.point.z   
+                }
+                
+        
         # rospy.loginfo(f"[SLAM] Oggetto aggiornato: {msg.object_class} (ID {msg.object_id})")
 
     def save_map(self, event):

@@ -1,8 +1,8 @@
 # generated from genmsg/cmake/pkg-genmsg.cmake.em
 
-message(STATUS "perception_pkg: 1 messages, 2 services")
+message(STATUS "perception_pkg: 3 messages, 2 services")
 
-set(MSG_I_FLAGS "-Iperception_pkg:/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg;-Igeometry_msgs:/opt/ros/noetic/share/geometry_msgs/cmake/../msg;-Istd_msgs:/opt/ros/noetic/share/std_msgs/cmake/../msg;-Ishape_msgs:/opt/ros/noetic/share/shape_msgs/cmake/../msg")
+set(MSG_I_FLAGS "-Iperception_pkg:/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg;-Igeometry_msgs:/opt/ros/noetic/share/geometry_msgs/cmake/../msg;-Istd_msgs:/opt/ros/noetic/share/std_msgs/cmake/../msg;-Ishape_msgs:/opt/ros/noetic/share/shape_msgs/cmake/../msg;-Isensor_msgs:/opt/ros/noetic/share/sensor_msgs/cmake/../msg")
 
 # Find all generators
 find_package(gencpp REQUIRED)
@@ -19,12 +19,22 @@ add_custom_target(perception_pkg_generate_messages ALL)
 
 get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/HumanLandmarkPosition.msg" NAME_WE)
 add_custom_target(_perception_pkg_generate_messages_check_deps_${_filename}
-  COMMAND ${CATKIN_ENV} ${PYTHON_EXECUTABLE} ${GENMSG_CHECK_DEPS_SCRIPT} "perception_pkg" "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/HumanLandmarkPosition.msg" "std_msgs/Header"
+  COMMAND ${CATKIN_ENV} ${PYTHON_EXECUTABLE} ${GENMSG_CHECK_DEPS_SCRIPT} "perception_pkg" "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/HumanLandmarkPosition.msg" "geometry_msgs/PointStamped:std_msgs/Header:geometry_msgs/Point"
+)
+
+get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObjects.msg" NAME_WE)
+add_custom_target(_perception_pkg_generate_messages_check_deps_${_filename}
+  COMMAND ${CATKIN_ENV} ${PYTHON_EXECUTABLE} ${GENMSG_CHECK_DEPS_SCRIPT} "perception_pkg" "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObjects.msg" "geometry_msgs/Point:sensor_msgs/Image:geometry_msgs/PointStamped:perception_pkg/DetectedObject:std_msgs/Header"
+)
+
+get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObject.msg" NAME_WE)
+add_custom_target(_perception_pkg_generate_messages_check_deps_${_filename}
+  COMMAND ${CATKIN_ENV} ${PYTHON_EXECUTABLE} ${GENMSG_CHECK_DEPS_SCRIPT} "perception_pkg" "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObject.msg" "geometry_msgs/PointStamped:std_msgs/Header:geometry_msgs/Point:sensor_msgs/Image"
 )
 
 get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/srv/GetGraspPose.srv" NAME_WE)
 add_custom_target(_perception_pkg_generate_messages_check_deps_${_filename}
-  COMMAND ${CATKIN_ENV} ${PYTHON_EXECUTABLE} ${GENMSG_CHECK_DEPS_SCRIPT} "perception_pkg" "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/srv/GetGraspPose.srv" "geometry_msgs/Point:std_msgs/Header:geometry_msgs/PoseStamped:geometry_msgs/Quaternion:geometry_msgs/Pose"
+  COMMAND ${CATKIN_ENV} ${PYTHON_EXECUTABLE} ${GENMSG_CHECK_DEPS_SCRIPT} "perception_pkg" "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/srv/GetGraspPose.srv" "geometry_msgs/Pose:geometry_msgs/Point:geometry_msgs/PoseStamped:geometry_msgs/Quaternion:std_msgs/Header"
 )
 
 get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/srv/GetTablePlane.srv" NAME_WE)
@@ -41,7 +51,19 @@ add_custom_target(_perception_pkg_generate_messages_check_deps_${_filename}
 _generate_msg_cpp(perception_pkg
   "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/HumanLandmarkPosition.msg"
   "${MSG_I_FLAGS}"
-  "/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg"
+  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PointStamped.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg"
+  ${CATKIN_DEVEL_PREFIX}/${gencpp_INSTALL_DIR}/perception_pkg
+)
+_generate_msg_cpp(perception_pkg
+  "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObjects.msg"
+  "${MSG_I_FLAGS}"
+  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg;/opt/ros/noetic/share/sensor_msgs/cmake/../msg/Image.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PointStamped.msg;/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObject.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg"
+  ${CATKIN_DEVEL_PREFIX}/${gencpp_INSTALL_DIR}/perception_pkg
+)
+_generate_msg_cpp(perception_pkg
+  "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObject.msg"
+  "${MSG_I_FLAGS}"
+  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PointStamped.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg;/opt/ros/noetic/share/sensor_msgs/cmake/../msg/Image.msg"
   ${CATKIN_DEVEL_PREFIX}/${gencpp_INSTALL_DIR}/perception_pkg
 )
 
@@ -49,7 +71,7 @@ _generate_msg_cpp(perception_pkg
 _generate_srv_cpp(perception_pkg
   "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/srv/GetGraspPose.srv"
   "${MSG_I_FLAGS}"
-  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PoseStamped.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Quaternion.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Pose.msg"
+  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Pose.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PoseStamped.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Quaternion.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg"
   ${CATKIN_DEVEL_PREFIX}/${gencpp_INSTALL_DIR}/perception_pkg
 )
 _generate_srv_cpp(perception_pkg
@@ -73,6 +95,10 @@ add_dependencies(perception_pkg_generate_messages perception_pkg_generate_messag
 # add dependencies to all check dependencies targets
 get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/HumanLandmarkPosition.msg" NAME_WE)
 add_dependencies(perception_pkg_generate_messages_cpp _perception_pkg_generate_messages_check_deps_${_filename})
+get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObjects.msg" NAME_WE)
+add_dependencies(perception_pkg_generate_messages_cpp _perception_pkg_generate_messages_check_deps_${_filename})
+get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObject.msg" NAME_WE)
+add_dependencies(perception_pkg_generate_messages_cpp _perception_pkg_generate_messages_check_deps_${_filename})
 get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/srv/GetGraspPose.srv" NAME_WE)
 add_dependencies(perception_pkg_generate_messages_cpp _perception_pkg_generate_messages_check_deps_${_filename})
 get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/srv/GetTablePlane.srv" NAME_WE)
@@ -90,7 +116,19 @@ list(APPEND ${PROJECT_NAME}_EXPORTED_TARGETS perception_pkg_generate_messages_cp
 _generate_msg_eus(perception_pkg
   "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/HumanLandmarkPosition.msg"
   "${MSG_I_FLAGS}"
-  "/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg"
+  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PointStamped.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg"
+  ${CATKIN_DEVEL_PREFIX}/${geneus_INSTALL_DIR}/perception_pkg
+)
+_generate_msg_eus(perception_pkg
+  "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObjects.msg"
+  "${MSG_I_FLAGS}"
+  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg;/opt/ros/noetic/share/sensor_msgs/cmake/../msg/Image.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PointStamped.msg;/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObject.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg"
+  ${CATKIN_DEVEL_PREFIX}/${geneus_INSTALL_DIR}/perception_pkg
+)
+_generate_msg_eus(perception_pkg
+  "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObject.msg"
+  "${MSG_I_FLAGS}"
+  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PointStamped.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg;/opt/ros/noetic/share/sensor_msgs/cmake/../msg/Image.msg"
   ${CATKIN_DEVEL_PREFIX}/${geneus_INSTALL_DIR}/perception_pkg
 )
 
@@ -98,7 +136,7 @@ _generate_msg_eus(perception_pkg
 _generate_srv_eus(perception_pkg
   "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/srv/GetGraspPose.srv"
   "${MSG_I_FLAGS}"
-  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PoseStamped.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Quaternion.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Pose.msg"
+  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Pose.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PoseStamped.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Quaternion.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg"
   ${CATKIN_DEVEL_PREFIX}/${geneus_INSTALL_DIR}/perception_pkg
 )
 _generate_srv_eus(perception_pkg
@@ -122,6 +160,10 @@ add_dependencies(perception_pkg_generate_messages perception_pkg_generate_messag
 # add dependencies to all check dependencies targets
 get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/HumanLandmarkPosition.msg" NAME_WE)
 add_dependencies(perception_pkg_generate_messages_eus _perception_pkg_generate_messages_check_deps_${_filename})
+get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObjects.msg" NAME_WE)
+add_dependencies(perception_pkg_generate_messages_eus _perception_pkg_generate_messages_check_deps_${_filename})
+get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObject.msg" NAME_WE)
+add_dependencies(perception_pkg_generate_messages_eus _perception_pkg_generate_messages_check_deps_${_filename})
 get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/srv/GetGraspPose.srv" NAME_WE)
 add_dependencies(perception_pkg_generate_messages_eus _perception_pkg_generate_messages_check_deps_${_filename})
 get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/srv/GetTablePlane.srv" NAME_WE)
@@ -139,7 +181,19 @@ list(APPEND ${PROJECT_NAME}_EXPORTED_TARGETS perception_pkg_generate_messages_eu
 _generate_msg_lisp(perception_pkg
   "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/HumanLandmarkPosition.msg"
   "${MSG_I_FLAGS}"
-  "/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg"
+  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PointStamped.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg"
+  ${CATKIN_DEVEL_PREFIX}/${genlisp_INSTALL_DIR}/perception_pkg
+)
+_generate_msg_lisp(perception_pkg
+  "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObjects.msg"
+  "${MSG_I_FLAGS}"
+  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg;/opt/ros/noetic/share/sensor_msgs/cmake/../msg/Image.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PointStamped.msg;/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObject.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg"
+  ${CATKIN_DEVEL_PREFIX}/${genlisp_INSTALL_DIR}/perception_pkg
+)
+_generate_msg_lisp(perception_pkg
+  "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObject.msg"
+  "${MSG_I_FLAGS}"
+  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PointStamped.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg;/opt/ros/noetic/share/sensor_msgs/cmake/../msg/Image.msg"
   ${CATKIN_DEVEL_PREFIX}/${genlisp_INSTALL_DIR}/perception_pkg
 )
 
@@ -147,7 +201,7 @@ _generate_msg_lisp(perception_pkg
 _generate_srv_lisp(perception_pkg
   "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/srv/GetGraspPose.srv"
   "${MSG_I_FLAGS}"
-  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PoseStamped.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Quaternion.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Pose.msg"
+  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Pose.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PoseStamped.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Quaternion.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg"
   ${CATKIN_DEVEL_PREFIX}/${genlisp_INSTALL_DIR}/perception_pkg
 )
 _generate_srv_lisp(perception_pkg
@@ -171,6 +225,10 @@ add_dependencies(perception_pkg_generate_messages perception_pkg_generate_messag
 # add dependencies to all check dependencies targets
 get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/HumanLandmarkPosition.msg" NAME_WE)
 add_dependencies(perception_pkg_generate_messages_lisp _perception_pkg_generate_messages_check_deps_${_filename})
+get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObjects.msg" NAME_WE)
+add_dependencies(perception_pkg_generate_messages_lisp _perception_pkg_generate_messages_check_deps_${_filename})
+get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObject.msg" NAME_WE)
+add_dependencies(perception_pkg_generate_messages_lisp _perception_pkg_generate_messages_check_deps_${_filename})
 get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/srv/GetGraspPose.srv" NAME_WE)
 add_dependencies(perception_pkg_generate_messages_lisp _perception_pkg_generate_messages_check_deps_${_filename})
 get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/srv/GetTablePlane.srv" NAME_WE)
@@ -188,7 +246,19 @@ list(APPEND ${PROJECT_NAME}_EXPORTED_TARGETS perception_pkg_generate_messages_li
 _generate_msg_nodejs(perception_pkg
   "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/HumanLandmarkPosition.msg"
   "${MSG_I_FLAGS}"
-  "/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg"
+  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PointStamped.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg"
+  ${CATKIN_DEVEL_PREFIX}/${gennodejs_INSTALL_DIR}/perception_pkg
+)
+_generate_msg_nodejs(perception_pkg
+  "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObjects.msg"
+  "${MSG_I_FLAGS}"
+  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg;/opt/ros/noetic/share/sensor_msgs/cmake/../msg/Image.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PointStamped.msg;/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObject.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg"
+  ${CATKIN_DEVEL_PREFIX}/${gennodejs_INSTALL_DIR}/perception_pkg
+)
+_generate_msg_nodejs(perception_pkg
+  "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObject.msg"
+  "${MSG_I_FLAGS}"
+  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PointStamped.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg;/opt/ros/noetic/share/sensor_msgs/cmake/../msg/Image.msg"
   ${CATKIN_DEVEL_PREFIX}/${gennodejs_INSTALL_DIR}/perception_pkg
 )
 
@@ -196,7 +266,7 @@ _generate_msg_nodejs(perception_pkg
 _generate_srv_nodejs(perception_pkg
   "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/srv/GetGraspPose.srv"
   "${MSG_I_FLAGS}"
-  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PoseStamped.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Quaternion.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Pose.msg"
+  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Pose.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PoseStamped.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Quaternion.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg"
   ${CATKIN_DEVEL_PREFIX}/${gennodejs_INSTALL_DIR}/perception_pkg
 )
 _generate_srv_nodejs(perception_pkg
@@ -220,6 +290,10 @@ add_dependencies(perception_pkg_generate_messages perception_pkg_generate_messag
 # add dependencies to all check dependencies targets
 get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/HumanLandmarkPosition.msg" NAME_WE)
 add_dependencies(perception_pkg_generate_messages_nodejs _perception_pkg_generate_messages_check_deps_${_filename})
+get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObjects.msg" NAME_WE)
+add_dependencies(perception_pkg_generate_messages_nodejs _perception_pkg_generate_messages_check_deps_${_filename})
+get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObject.msg" NAME_WE)
+add_dependencies(perception_pkg_generate_messages_nodejs _perception_pkg_generate_messages_check_deps_${_filename})
 get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/srv/GetGraspPose.srv" NAME_WE)
 add_dependencies(perception_pkg_generate_messages_nodejs _perception_pkg_generate_messages_check_deps_${_filename})
 get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/srv/GetTablePlane.srv" NAME_WE)
@@ -237,7 +311,19 @@ list(APPEND ${PROJECT_NAME}_EXPORTED_TARGETS perception_pkg_generate_messages_no
 _generate_msg_py(perception_pkg
   "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/HumanLandmarkPosition.msg"
   "${MSG_I_FLAGS}"
-  "/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg"
+  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PointStamped.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg"
+  ${CATKIN_DEVEL_PREFIX}/${genpy_INSTALL_DIR}/perception_pkg
+)
+_generate_msg_py(perception_pkg
+  "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObjects.msg"
+  "${MSG_I_FLAGS}"
+  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg;/opt/ros/noetic/share/sensor_msgs/cmake/../msg/Image.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PointStamped.msg;/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObject.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg"
+  ${CATKIN_DEVEL_PREFIX}/${genpy_INSTALL_DIR}/perception_pkg
+)
+_generate_msg_py(perception_pkg
+  "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObject.msg"
+  "${MSG_I_FLAGS}"
+  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PointStamped.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg;/opt/ros/noetic/share/sensor_msgs/cmake/../msg/Image.msg"
   ${CATKIN_DEVEL_PREFIX}/${genpy_INSTALL_DIR}/perception_pkg
 )
 
@@ -245,7 +331,7 @@ _generate_msg_py(perception_pkg
 _generate_srv_py(perception_pkg
   "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/srv/GetGraspPose.srv"
   "${MSG_I_FLAGS}"
-  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PoseStamped.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Quaternion.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Pose.msg"
+  "/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Pose.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Point.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/PoseStamped.msg;/opt/ros/noetic/share/geometry_msgs/cmake/../msg/Quaternion.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg"
   ${CATKIN_DEVEL_PREFIX}/${genpy_INSTALL_DIR}/perception_pkg
 )
 _generate_srv_py(perception_pkg
@@ -268,6 +354,10 @@ add_dependencies(perception_pkg_generate_messages perception_pkg_generate_messag
 
 # add dependencies to all check dependencies targets
 get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/HumanLandmarkPosition.msg" NAME_WE)
+add_dependencies(perception_pkg_generate_messages_py _perception_pkg_generate_messages_check_deps_${_filename})
+get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObjects.msg" NAME_WE)
+add_dependencies(perception_pkg_generate_messages_py _perception_pkg_generate_messages_check_deps_${_filename})
+get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/msg/DetectedObject.msg" NAME_WE)
 add_dependencies(perception_pkg_generate_messages_py _perception_pkg_generate_messages_check_deps_${_filename})
 get_filename_component(_filename "/home/christian/Desktop/ROS/I-RIM/challenge_repo/src/perception_pkg/srv/GetGraspPose.srv" NAME_WE)
 add_dependencies(perception_pkg_generate_messages_py _perception_pkg_generate_messages_check_deps_${_filename})
@@ -299,6 +389,9 @@ endif()
 if(TARGET shape_msgs_generate_messages_cpp)
   add_dependencies(perception_pkg_generate_messages_cpp shape_msgs_generate_messages_cpp)
 endif()
+if(TARGET sensor_msgs_generate_messages_cpp)
+  add_dependencies(perception_pkg_generate_messages_cpp sensor_msgs_generate_messages_cpp)
+endif()
 
 if(geneus_INSTALL_DIR AND EXISTS ${CATKIN_DEVEL_PREFIX}/${geneus_INSTALL_DIR}/perception_pkg)
   # install generated code
@@ -315,6 +408,9 @@ if(TARGET std_msgs_generate_messages_eus)
 endif()
 if(TARGET shape_msgs_generate_messages_eus)
   add_dependencies(perception_pkg_generate_messages_eus shape_msgs_generate_messages_eus)
+endif()
+if(TARGET sensor_msgs_generate_messages_eus)
+  add_dependencies(perception_pkg_generate_messages_eus sensor_msgs_generate_messages_eus)
 endif()
 
 if(genlisp_INSTALL_DIR AND EXISTS ${CATKIN_DEVEL_PREFIX}/${genlisp_INSTALL_DIR}/perception_pkg)
@@ -333,6 +429,9 @@ endif()
 if(TARGET shape_msgs_generate_messages_lisp)
   add_dependencies(perception_pkg_generate_messages_lisp shape_msgs_generate_messages_lisp)
 endif()
+if(TARGET sensor_msgs_generate_messages_lisp)
+  add_dependencies(perception_pkg_generate_messages_lisp sensor_msgs_generate_messages_lisp)
+endif()
 
 if(gennodejs_INSTALL_DIR AND EXISTS ${CATKIN_DEVEL_PREFIX}/${gennodejs_INSTALL_DIR}/perception_pkg)
   # install generated code
@@ -349,6 +448,9 @@ if(TARGET std_msgs_generate_messages_nodejs)
 endif()
 if(TARGET shape_msgs_generate_messages_nodejs)
   add_dependencies(perception_pkg_generate_messages_nodejs shape_msgs_generate_messages_nodejs)
+endif()
+if(TARGET sensor_msgs_generate_messages_nodejs)
+  add_dependencies(perception_pkg_generate_messages_nodejs sensor_msgs_generate_messages_nodejs)
 endif()
 
 if(genpy_INSTALL_DIR AND EXISTS ${CATKIN_DEVEL_PREFIX}/${genpy_INSTALL_DIR}/perception_pkg)
@@ -367,4 +469,7 @@ if(TARGET std_msgs_generate_messages_py)
 endif()
 if(TARGET shape_msgs_generate_messages_py)
   add_dependencies(perception_pkg_generate_messages_py shape_msgs_generate_messages_py)
+endif()
+if(TARGET sensor_msgs_generate_messages_py)
+  add_dependencies(perception_pkg_generate_messages_py sensor_msgs_generate_messages_py)
 endif()

@@ -58,7 +58,7 @@ class YoloDetectorNode:
         self.bridge = CvBridge()
 
         # --- Publisher unico ---
-        self.pub_custom = rospy.Publisher("detected_objects", DetectedObjects, queue_size=1)
+        self.pub_custom = rospy.Publisher("/detected_objects", DetectedObjects, queue_size=1)
 
         # --- Variabili ---
         self.intrinsics = None
@@ -136,6 +136,7 @@ class YoloDetectorNode:
                     obj_msg = DetectedObject()
                     obj_msg.label = label
                     obj_msg.confidence = score
+                    obj_msg.index_cls = cls_id
 
                     if r.masks is not None:
                         mask = (r.masks.data[i].cpu().numpy() > 0.5).astype(np.uint8)

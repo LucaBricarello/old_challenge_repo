@@ -15,7 +15,7 @@
 #include <ros/builtin_message_traits.h>
 #include <ros/message_operations.h>
 
-#include <std_msgs/Header.h>
+#include <geometry_msgs/PointStamped.h>
 
 namespace perception_pkg
 {
@@ -25,27 +25,18 @@ struct HumanLandmarkPosition_
   typedef HumanLandmarkPosition_<ContainerAllocator> Type;
 
   HumanLandmarkPosition_()
-    : header()
-    , label_landmark()
+    : label_landmark()
     , index_landmark(0)
-    , x_pos(0.0)
-    , y_pos(0.0)
-    , z_pos(0.0)  {
+    , point()  {
     }
   HumanLandmarkPosition_(const ContainerAllocator& _alloc)
-    : header(_alloc)
-    , label_landmark(_alloc)
+    : label_landmark(_alloc)
     , index_landmark(0)
-    , x_pos(0.0)
-    , y_pos(0.0)
-    , z_pos(0.0)  {
+    , point(_alloc)  {
   (void)_alloc;
     }
 
 
-
-   typedef  ::std_msgs::Header_<ContainerAllocator>  _header_type;
-  _header_type header;
 
    typedef std::basic_string<char, std::char_traits<char>, typename std::allocator_traits<ContainerAllocator>::template rebind_alloc<char>> _label_landmark_type;
   _label_landmark_type label_landmark;
@@ -53,14 +44,8 @@ struct HumanLandmarkPosition_
    typedef int32_t _index_landmark_type;
   _index_landmark_type index_landmark;
 
-   typedef float _x_pos_type;
-  _x_pos_type x_pos;
-
-   typedef float _y_pos_type;
-  _y_pos_type y_pos;
-
-   typedef float _z_pos_type;
-  _z_pos_type z_pos;
+   typedef  ::geometry_msgs::PointStamped_<ContainerAllocator>  _point_type;
+  _point_type point;
 
 
 
@@ -91,12 +76,9 @@ return s;
 template<typename ContainerAllocator1, typename ContainerAllocator2>
 bool operator==(const ::perception_pkg::HumanLandmarkPosition_<ContainerAllocator1> & lhs, const ::perception_pkg::HumanLandmarkPosition_<ContainerAllocator2> & rhs)
 {
-  return lhs.header == rhs.header &&
-    lhs.label_landmark == rhs.label_landmark &&
+  return lhs.label_landmark == rhs.label_landmark &&
     lhs.index_landmark == rhs.index_landmark &&
-    lhs.x_pos == rhs.x_pos &&
-    lhs.y_pos == rhs.y_pos &&
-    lhs.z_pos == rhs.z_pos;
+    lhs.point == rhs.point;
 }
 
 template<typename ContainerAllocator1, typename ContainerAllocator2>
@@ -139,12 +121,12 @@ struct IsFixedSize< ::perception_pkg::HumanLandmarkPosition_<ContainerAllocator>
 
 template <class ContainerAllocator>
 struct HasHeader< ::perception_pkg::HumanLandmarkPosition_<ContainerAllocator> >
-  : TrueType
+  : FalseType
   { };
 
 template <class ContainerAllocator>
 struct HasHeader< ::perception_pkg::HumanLandmarkPosition_<ContainerAllocator> const>
-  : TrueType
+  : FalseType
   { };
 
 
@@ -153,12 +135,12 @@ struct MD5Sum< ::perception_pkg::HumanLandmarkPosition_<ContainerAllocator> >
 {
   static const char* value()
   {
-    return "0a115d72fea0b010430d9149928c878e";
+    return "bf225477f06d8801ee786ef03357fa27";
   }
 
   static const char* value(const ::perception_pkg::HumanLandmarkPosition_<ContainerAllocator>&) { return value(); }
-  static const uint64_t static_value1 = 0x0a115d72fea0b010ULL;
-  static const uint64_t static_value2 = 0x430d9149928c878eULL;
+  static const uint64_t static_value1 = 0xbf225477f06d8801ULL;
+  static const uint64_t static_value2 = 0xee786ef03357fa27ULL;
 };
 
 template<class ContainerAllocator>
@@ -177,13 +159,18 @@ struct Definition< ::perception_pkg::HumanLandmarkPosition_<ContainerAllocator> 
 {
   static const char* value()
   {
-    return "std_msgs/Header header\n"
-"string label_landmark\n"
+    return "string label_landmark\n"
 "int32 index_landmark\n"
+"geometry_msgs/PointStamped point\n"
 "\n"
-"float32 x_pos\n"
-"float32 y_pos\n"
-"float32 z_pos\n"
+"\n"
+"\n"
+"================================================================================\n"
+"MSG: geometry_msgs/PointStamped\n"
+"# This represents a Point with reference coordinate frame and timestamp\n"
+"Header header\n"
+"Point point\n"
+"\n"
 "================================================================================\n"
 "MSG: std_msgs/Header\n"
 "# Standard metadata for higher-level stamped data types.\n"
@@ -199,6 +186,13 @@ struct Definition< ::perception_pkg::HumanLandmarkPosition_<ContainerAllocator> 
 "time stamp\n"
 "#Frame this data is associated with\n"
 "string frame_id\n"
+"\n"
+"================================================================================\n"
+"MSG: geometry_msgs/Point\n"
+"# This contains the position of a point in free space\n"
+"float64 x\n"
+"float64 y\n"
+"float64 z\n"
 ;
   }
 
@@ -217,12 +211,9 @@ namespace serialization
   {
     template<typename Stream, typename T> inline static void allInOne(Stream& stream, T m)
     {
-      stream.next(m.header);
       stream.next(m.label_landmark);
       stream.next(m.index_landmark);
-      stream.next(m.x_pos);
-      stream.next(m.y_pos);
-      stream.next(m.z_pos);
+      stream.next(m.point);
     }
 
     ROS_DECLARE_ALLINONE_SERIALIZER
@@ -243,10 +234,6 @@ struct Printer< ::perception_pkg::HumanLandmarkPosition_<ContainerAllocator> >
   {
     if (false || !indent.empty())
       s << std::endl;
-    s << indent << "header: ";
-    Printer< ::std_msgs::Header_<ContainerAllocator> >::stream(s, indent + "  ", v.header);
-    if (true || !indent.empty())
-      s << std::endl;
     s << indent << "label_landmark: ";
     Printer<std::basic_string<char, std::char_traits<char>, typename std::allocator_traits<ContainerAllocator>::template rebind_alloc<char>>>::stream(s, indent + "  ", v.label_landmark);
     if (true || !indent.empty())
@@ -255,16 +242,8 @@ struct Printer< ::perception_pkg::HumanLandmarkPosition_<ContainerAllocator> >
     Printer<int32_t>::stream(s, indent + "  ", v.index_landmark);
     if (true || !indent.empty())
       s << std::endl;
-    s << indent << "x_pos: ";
-    Printer<float>::stream(s, indent + "  ", v.x_pos);
-    if (true || !indent.empty())
-      s << std::endl;
-    s << indent << "y_pos: ";
-    Printer<float>::stream(s, indent + "  ", v.y_pos);
-    if (true || !indent.empty())
-      s << std::endl;
-    s << indent << "z_pos: ";
-    Printer<float>::stream(s, indent + "  ", v.z_pos);
+    s << indent << "point: ";
+    Printer< ::geometry_msgs::PointStamped_<ContainerAllocator> >::stream(s, indent + "  ", v.point);
   }
 };
 

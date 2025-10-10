@@ -6,19 +6,25 @@ python3 = True if sys.hexversion > 0x03000000 else False
 import genpy
 import struct
 
+import geometry_msgs.msg
 import std_msgs.msg
 
 class HumanLandmarkPosition(genpy.Message):
-  _md5sum = "0a115d72fea0b010430d9149928c878e"
+  _md5sum = "bf225477f06d8801ee786ef03357fa27"
   _type = "perception_pkg/HumanLandmarkPosition"
-  _has_header = True  # flag to mark the presence of a Header object
-  _full_text = """std_msgs/Header header
-string label_landmark
+  _has_header = False  # flag to mark the presence of a Header object
+  _full_text = """string label_landmark
 int32 index_landmark
+geometry_msgs/PointStamped point
 
-float32 x_pos
-float32 y_pos
-float32 z_pos
+
+
+================================================================================
+MSG: geometry_msgs/PointStamped
+# This represents a Point with reference coordinate frame and timestamp
+Header header
+Point point
+
 ================================================================================
 MSG: std_msgs/Header
 # Standard metadata for higher-level stamped data types.
@@ -34,9 +40,16 @@ uint32 seq
 time stamp
 #Frame this data is associated with
 string frame_id
+
+================================================================================
+MSG: geometry_msgs/Point
+# This contains the position of a point in free space
+float64 x
+float64 y
+float64 z
 """
-  __slots__ = ['header','label_landmark','index_landmark','x_pos','y_pos','z_pos']
-  _slot_types = ['std_msgs/Header','string','int32','float32','float32','float32']
+  __slots__ = ['label_landmark','index_landmark','point']
+  _slot_types = ['string','int32','geometry_msgs/PointStamped']
 
   def __init__(self, *args, **kwds):
     """
@@ -46,7 +59,7 @@ string frame_id
     changes.  You cannot mix in-order arguments and keyword arguments.
 
     The available fields are:
-       header,label_landmark,index_landmark,x_pos,y_pos,z_pos
+       label_landmark,index_landmark,point
 
     :param args: complete set of field values, in .msg order
     :param kwds: use keyword arguments corresponding to message field names
@@ -55,25 +68,16 @@ string frame_id
     if args or kwds:
       super(HumanLandmarkPosition, self).__init__(*args, **kwds)
       # message fields cannot be None, assign default values for those that are
-      if self.header is None:
-        self.header = std_msgs.msg.Header()
       if self.label_landmark is None:
         self.label_landmark = ''
       if self.index_landmark is None:
         self.index_landmark = 0
-      if self.x_pos is None:
-        self.x_pos = 0.
-      if self.y_pos is None:
-        self.y_pos = 0.
-      if self.z_pos is None:
-        self.z_pos = 0.
+      if self.point is None:
+        self.point = geometry_msgs.msg.PointStamped()
     else:
-      self.header = std_msgs.msg.Header()
       self.label_landmark = ''
       self.index_landmark = 0
-      self.x_pos = 0.
-      self.y_pos = 0.
-      self.z_pos = 0.
+      self.point = geometry_msgs.msg.PointStamped()
 
   def _get_types(self):
     """
@@ -87,14 +91,6 @@ string frame_id
     :param buff: buffer, ``StringIO``
     """
     try:
-      _x = self
-      buff.write(_get_struct_3I().pack(_x.header.seq, _x.header.stamp.secs, _x.header.stamp.nsecs))
-      _x = self.header.frame_id
-      length = len(_x)
-      if python3 or type(_x) == unicode:
-        _x = _x.encode('utf-8')
-        length = len(_x)
-      buff.write(struct.Struct('<I%ss'%length).pack(length, _x))
       _x = self.label_landmark
       length = len(_x)
       if python3 or type(_x) == unicode:
@@ -102,7 +98,15 @@ string frame_id
         length = len(_x)
       buff.write(struct.Struct('<I%ss'%length).pack(length, _x))
       _x = self
-      buff.write(_get_struct_i3f().pack(_x.index_landmark, _x.x_pos, _x.y_pos, _x.z_pos))
+      buff.write(_get_struct_i3I().pack(_x.index_landmark, _x.point.header.seq, _x.point.header.stamp.secs, _x.point.header.stamp.nsecs))
+      _x = self.point.header.frame_id
+      length = len(_x)
+      if python3 or type(_x) == unicode:
+        _x = _x.encode('utf-8')
+        length = len(_x)
+      buff.write(struct.Struct('<I%ss'%length).pack(length, _x))
+      _x = self
+      buff.write(_get_struct_3d().pack(_x.point.point.x, _x.point.point.y, _x.point.point.z))
     except struct.error as se: self._check_types(struct.error("%s: '%s' when writing '%s'" % (type(se), str(se), str(locals().get('_x', self)))))
     except TypeError as te: self._check_types(ValueError("%s: '%s' when writing '%s'" % (type(te), str(te), str(locals().get('_x', self)))))
 
@@ -114,22 +118,9 @@ string frame_id
     if python3:
       codecs.lookup_error("rosmsg").msg_type = self._type
     try:
-      if self.header is None:
-        self.header = std_msgs.msg.Header()
+      if self.point is None:
+        self.point = geometry_msgs.msg.PointStamped()
       end = 0
-      _x = self
-      start = end
-      end += 12
-      (_x.header.seq, _x.header.stamp.secs, _x.header.stamp.nsecs,) = _get_struct_3I().unpack(str[start:end])
-      start = end
-      end += 4
-      (length,) = _struct_I.unpack(str[start:end])
-      start = end
-      end += length
-      if python3:
-        self.header.frame_id = str[start:end].decode('utf-8', 'rosmsg')
-      else:
-        self.header.frame_id = str[start:end]
       start = end
       end += 4
       (length,) = _struct_I.unpack(str[start:end])
@@ -142,7 +133,20 @@ string frame_id
       _x = self
       start = end
       end += 16
-      (_x.index_landmark, _x.x_pos, _x.y_pos, _x.z_pos,) = _get_struct_i3f().unpack(str[start:end])
+      (_x.index_landmark, _x.point.header.seq, _x.point.header.stamp.secs, _x.point.header.stamp.nsecs,) = _get_struct_i3I().unpack(str[start:end])
+      start = end
+      end += 4
+      (length,) = _struct_I.unpack(str[start:end])
+      start = end
+      end += length
+      if python3:
+        self.point.header.frame_id = str[start:end].decode('utf-8', 'rosmsg')
+      else:
+        self.point.header.frame_id = str[start:end]
+      _x = self
+      start = end
+      end += 24
+      (_x.point.point.x, _x.point.point.y, _x.point.point.z,) = _get_struct_3d().unpack(str[start:end])
       return self
     except struct.error as e:
       raise genpy.DeserializationError(e)  # most likely buffer underfill
@@ -155,14 +159,6 @@ string frame_id
     :param numpy: numpy python module
     """
     try:
-      _x = self
-      buff.write(_get_struct_3I().pack(_x.header.seq, _x.header.stamp.secs, _x.header.stamp.nsecs))
-      _x = self.header.frame_id
-      length = len(_x)
-      if python3 or type(_x) == unicode:
-        _x = _x.encode('utf-8')
-        length = len(_x)
-      buff.write(struct.Struct('<I%ss'%length).pack(length, _x))
       _x = self.label_landmark
       length = len(_x)
       if python3 or type(_x) == unicode:
@@ -170,7 +166,15 @@ string frame_id
         length = len(_x)
       buff.write(struct.Struct('<I%ss'%length).pack(length, _x))
       _x = self
-      buff.write(_get_struct_i3f().pack(_x.index_landmark, _x.x_pos, _x.y_pos, _x.z_pos))
+      buff.write(_get_struct_i3I().pack(_x.index_landmark, _x.point.header.seq, _x.point.header.stamp.secs, _x.point.header.stamp.nsecs))
+      _x = self.point.header.frame_id
+      length = len(_x)
+      if python3 or type(_x) == unicode:
+        _x = _x.encode('utf-8')
+        length = len(_x)
+      buff.write(struct.Struct('<I%ss'%length).pack(length, _x))
+      _x = self
+      buff.write(_get_struct_3d().pack(_x.point.point.x, _x.point.point.y, _x.point.point.z))
     except struct.error as se: self._check_types(struct.error("%s: '%s' when writing '%s'" % (type(se), str(se), str(locals().get('_x', self)))))
     except TypeError as te: self._check_types(ValueError("%s: '%s' when writing '%s'" % (type(te), str(te), str(locals().get('_x', self)))))
 
@@ -183,22 +187,9 @@ string frame_id
     if python3:
       codecs.lookup_error("rosmsg").msg_type = self._type
     try:
-      if self.header is None:
-        self.header = std_msgs.msg.Header()
+      if self.point is None:
+        self.point = geometry_msgs.msg.PointStamped()
       end = 0
-      _x = self
-      start = end
-      end += 12
-      (_x.header.seq, _x.header.stamp.secs, _x.header.stamp.nsecs,) = _get_struct_3I().unpack(str[start:end])
-      start = end
-      end += 4
-      (length,) = _struct_I.unpack(str[start:end])
-      start = end
-      end += length
-      if python3:
-        self.header.frame_id = str[start:end].decode('utf-8', 'rosmsg')
-      else:
-        self.header.frame_id = str[start:end]
       start = end
       end += 4
       (length,) = _struct_I.unpack(str[start:end])
@@ -211,7 +202,20 @@ string frame_id
       _x = self
       start = end
       end += 16
-      (_x.index_landmark, _x.x_pos, _x.y_pos, _x.z_pos,) = _get_struct_i3f().unpack(str[start:end])
+      (_x.index_landmark, _x.point.header.seq, _x.point.header.stamp.secs, _x.point.header.stamp.nsecs,) = _get_struct_i3I().unpack(str[start:end])
+      start = end
+      end += 4
+      (length,) = _struct_I.unpack(str[start:end])
+      start = end
+      end += length
+      if python3:
+        self.point.header.frame_id = str[start:end].decode('utf-8', 'rosmsg')
+      else:
+        self.point.header.frame_id = str[start:end]
+      _x = self
+      start = end
+      end += 24
+      (_x.point.point.x, _x.point.point.y, _x.point.point.z,) = _get_struct_3d().unpack(str[start:end])
       return self
     except struct.error as e:
       raise genpy.DeserializationError(e)  # most likely buffer underfill
@@ -220,15 +224,15 @@ _struct_I = genpy.struct_I
 def _get_struct_I():
     global _struct_I
     return _struct_I
-_struct_3I = None
-def _get_struct_3I():
-    global _struct_3I
-    if _struct_3I is None:
-        _struct_3I = struct.Struct("<3I")
-    return _struct_3I
-_struct_i3f = None
-def _get_struct_i3f():
-    global _struct_i3f
-    if _struct_i3f is None:
-        _struct_i3f = struct.Struct("<i3f")
-    return _struct_i3f
+_struct_3d = None
+def _get_struct_3d():
+    global _struct_3d
+    if _struct_3d is None:
+        _struct_3d = struct.Struct("<3d")
+    return _struct_3d
+_struct_i3I = None
+def _get_struct_i3I():
+    global _struct_i3I
+    if _struct_i3I is None:
+        _struct_i3I = struct.Struct("<i3I")
+    return _struct_i3I
