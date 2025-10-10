@@ -53,6 +53,7 @@ find_package(catkin REQUIRED COMPONENTS
  add_message_files(
    FILES
   HumanLandmarkPosition.msg
+  HumanLandmarkPose.msg
   DetectedObjects.msg
   DetectedObject.msg
 )
