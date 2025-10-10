@@ -20,55 +20,54 @@ class CloseGripper(smach.State):
                 self.joint_positions[name] = pos
 
     def execute(self, userdata):
-
         # Send close command but don't wait
         self.gripper.set_joint_value_target([0.0, 0.0])
         self.gripper.go(wait=False)
 
         rospy.loginfo("Closing gripper and monitoring position...")
-        rospy.sleep(0.2)
 
-        branch = userdata.command_type
+        rate = rospy.Rate(20)  # 20 Hz
+        timeout = rospy.Time.now() + rospy.Duration(5)  # safety timeout
+        closed_count = 0  # counter to detect object drop
 
-        # DUMMY ENDING - FOR DEBUGGING PURPOSES
-
-        if branch == 'tool':
-            return 'take_tool'
-        
-        elif branch == 'hand':
-            return 'from_hand'
-        
-        else:
-            rospy.logerr("CloseGripper state called from unknown branch!")
-            return 'aborted'
-
-
-        # maybe run the following code with a thread (NON MI PIACE MOLTO PERCHé POI BISOGNA STOPPARE IL THREAD QUANDO PARTE LA OPEING GRIPPER PROCEDURE) and return here so the state machine can continue working
-
-
-        return 'aborted'
-
-
-
-
-
-
-        while not rospy.is_shutdown():
+        while not rospy.is_shutdown() and rospy.Time.now() < timeout:
             left = self.joint_positions.get('gripper_left_finger_joint', None)
             right = self.joint_positions.get('gripper_right_finger_joint', None)
+
             if left is None or right is None:
+                rate.sleep()
                 continue
 
             avg_pos = (left + right) / 2.0
             rospy.loginfo_throttle(1.0, f"Gripper avg pos: {avg_pos:.3f}")
 
-            # Example thresholds (tune for your robot)
-            if avg_pos > 0.02:
-                # Gripper still open — object inside or moving
-                pass
-            elif avg_pos <= 0.005:
-                # Fully closed => likely nothing grasped
-                rospy.logwarn("⚠️ Gripper fully closed: object likely dropped!")
+            # Thresholds
+            fully_closed_threshold = 0.005   # fully closed, probably no object
+            grasped_threshold = 0.02          # closed with object
+
+            if avg_pos <= fully_closed_threshold:
+                closed_count += 1
+            else:
+                closed_count = 0  # resistance: object present
+
+            # If gripper stays fully closed for several cycles → object likely dropped
+            if closed_count >= 3:  # ~0.15s at 20Hz
+                rospy.logwarn("⚠️ Object likely dropped!")
+                return 'object_dropped'
+
+            # If gripper stops with object inside
+            if avg_pos <= grasped_threshold and avg_pos > fully_closed_threshold:
+                rospy.loginfo("Gripper successfully closed on object.")
                 break
 
-            rospy.sleep(0.05)  # 20 Hz monitoring
+            rate.sleep()
+
+        # Return state based on command type
+        branch = userdata.command_type
+        if branch == 'tool':
+            return 'take_tool'
+        elif branch == 'hand':
+            return 'from_hand'
+        else:
+            rospy.logerr("CloseGripper state called from unknown branch!")
+            return 'aborted'
