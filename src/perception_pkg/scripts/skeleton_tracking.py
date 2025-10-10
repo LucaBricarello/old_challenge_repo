@@ -25,9 +25,10 @@ import message_filters
 from sensor_msgs.msg import Image, CameraInfo
 from cv_bridge import CvBridge
 import cv2
+import numpy as np# Left hand (approx palm normal)
 import mediapipe as mp
 import math
-from perception_pkg.msg import HumanLandmarkPosition
+from perception_pkg.msg import HumanLandmarkPosition, HumanLandmarkPose
 
 class Mediapipe_TrackingNode:
     def __init__(self, rgb_topic: str, depth_topic: str, camera_info_topic: str, disp_result: str = "off"):
@@ -36,8 +37,8 @@ class Mediapipe_TrackingNode:
 
         # Publisher
         self.pub = rospy.Publisher("/hands_pose_tracking/image_annotated", Image, queue_size=1)
-        self.landmark_pub = rospy.Publisher("/mediapipe/landmark/position",HumanLandmarkPosition, queue_size=1)
-
+        self.landmark_pub = rospy.Publisher("/mediapipe/landmark/position",HumanLandmarkPosition, queue_size=32)  # 32 is the amount of avaible landmarks
+        self.palm_pub = rospy.Publisher("/mediapipe/palm/pose",HumanLandmarkPose, queue_size=2)
         # Subscribers with synchronization
         rgb_sub = message_filters.Subscriber(rgb_topic, Image)  # RGB
         depth_sub = message_filters.Subscriber(depth_topic, Image) # Depth
@@ -128,9 +129,9 @@ class Mediapipe_TrackingNode:
                         landmark_pos.point.header.frame_id = "/xtion_rgb_optical_frame"
                         landmark_pos.label_landmark = mp.solutions.pose.PoseLandmark(idx).name
                         landmark_pos.index_landmark = idx
-                        landmark_pos.point.point.x_pos = z_raw
-                        landmark_pos.point.point.y_pos = y_m
-                        landmark_pos.point.point.z_pos = x_m
+                        landmark_pos.point.point.x = z_raw
+                        landmark_pos.point.point.y = y_m
+                        landmark_pos.point.point.z = x_m
                         print(landmark_pos)
                         self.landmark_pub.publish(landmark_pos)
 
@@ -139,40 +140,100 @@ class Mediapipe_TrackingNode:
                         print(f"Landmark {idx}: depth equal zero or NaN")
                 else:
                     print(f"Landmark {idx}: not detected")
+            
+            palm: HumanLandmarkPose = HumanLandmarkPose()
+            # Left hand (approx palm normal)
+            try:
+                normal_left, center_left = self.compute_palm_normal_from_pose(
+                    landmarks,
+                    mp.solutions.pose.PoseLandmark.LEFT_WRIST.value,
+                    mp.solutions.pose.PoseLandmark.LEFT_PINKY.value,
+                    mp.solutions.pose.PoseLandmark.LEFT_INDEX.value
+                )
+                print("Left palm normal (approx):", normal_left)
+                print("Left palm center (approx):", center_left)
 
-        # For debug - Showing the resulting immage by the model 
-        if self.disp_result == "yes":
-            # Draw hand landmarks
-            if results.left_hand_landmarks:
-                self.mp_draw.draw_landmarks(frame_rgb_resized, results.left_hand_landmarks, self.mp_hands.HAND_CONNECTIONS)
-            if results.right_hand_landmarks:
-                self.mp_draw.draw_landmarks(frame_rgb_resized, results.right_hand_landmarks, self.mp_hands.HAND_CONNECTIONS)
-
-            # Draw pose landmarks
-            if results.pose_landmarks:
-                self.mp_draw.draw_landmarks(frame_rgb_resized, results.pose_landmarks, self.mp_pose.POSE_CONNECTIONS)
-
-            # Overlay depth information at the center
-            depth_center_val = frame_depth_resized[h // 2, w // 2]
-            depth_m = depth_center_val / 1.0 if depth_center_val > 0 else 0.0
-
-            cv2.putText(frame_rgb_resized, f"Depth center: {depth_m:.3f} m",
-                        (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
-
-            # (Fake) draw 2D axes at the center of the image
-            center = (w // 2, h // 2)
-            cv2.line(frame_rgb_resized, center, (center[0] + 50, center[1]), (0, 0, 255), 2)  # X axis - red
-            cv2.line(frame_rgb_resized, center, (center[0], center[1] - 50), (0, 255, 0), 2)  # Y axis - green
-
-            # Show the frame
-            cv2.imshow("Holistic RGB-D Tracking", frame_rgb_resized)
-            if cv2.waitKey(1) & 0xFF == ord('q'):
-                rospy.signal_shutdown("User closed the window")
-
+                palm.label_landmark = "LEFT_PALM"
+                palm.index_landmark = 33
+                palm.point.header.stamp = rospy.Time.now()
+                palm.point.header.frame_id = "/xtion_rgb_optical_frame"
+                palm.pose.position.x = center_left[2]
+                palm.pose.position.y = center_left[1]
+                palm.pose.position.z = center_left[0]
+                print(palm)
+                self.landmark_pub.publish(palm)
+            except Exception as e:
+                rospy.logwarn(f"Failed to compute left palm normal: {e}")
+            
+            palm: HumanLandmarkPose = HumanLandmarkPose()
+            # Right hand (approx palm normal)
+            try:
+                normal_right, center_right = self.compute_palm_normal_from_pose(
+                    landmarks,
+                    mp.solutions.pose.PoseLandmark.RIGHT_WRIST.value,
+                    mp.solutions.pose.PoseLandmark.RIGHT_PINKY.value,
+                    mp.solutions.pose.PoseLandmark.RIGHT_INDEX.value
+                )
+                print("Right palm normal (approx):", normal_right)
+                print("Right palm center (approx):", center_right)
+            except Exception as e:
+                rospy.logwarn(f"Failed to compute right palm normal: {e}")
 
         # Pubblica frame annotato
         annotated_msg = self.bridge.cv2_to_imgmsg(frame_rgb_resized, encoding="bgr8")
         self.pub.publish(annotated_msg)
+        
+        # For debug - Showing the resulting immage by the model
+        if self.disp_result == "yes":
+            self.debug(frame_rgb_resized, frame_depth_resized, h, w, results)
+
+    def compute_palm_normal_from_pose(self, landmarks, wrist_idx, pinky_idx, index_idx):
+        try:
+            wrist = np.array([landmarks[wrist_idx].x, landmarks[wrist_idx].y, landmarks[wrist_idx].z])
+            pinky = np.array([landmarks[pinky_idx].x, landmarks[pinky_idx].y, landmarks[pinky_idx].z])
+            index = np.array([landmarks[index_idx].x, landmarks[index_idx].y, landmarks[index_idx].z])
+
+            v1 = index - wrist
+            v2 = pinky - wrist
+            normal = np.cross(v1, v2)
+            norm = np.linalg.norm(normal)
+            if norm == 0:
+                return None, wrist  # avoid division by zero
+            normal /= norm
+
+            center = (wrist + pinky + index) / 3.0
+            return normal, center
+        except Exception as e:
+            rospy.logwarn(f"[compute_palm_normal_from_pose] Exception: {e}")
+            return None, None
+
+    def debug(self, frame_rgb_resized, frame_depth_resized, h, w, results):
+        # Draw hand landmarks
+        if results.left_hand_landmarks:
+            self.mp_draw.draw_landmarks(frame_rgb_resized, results.left_hand_landmarks, self.mp_hands.HAND_CONNECTIONS)
+        if results.right_hand_landmarks:
+            self.mp_draw.draw_landmarks(frame_rgb_resized, results.right_hand_landmarks, self.mp_hands.HAND_CONNECTIONS)
+
+        # Draw pose landmarks
+        if results.pose_landmarks:
+            self.mp_draw.draw_landmarks(frame_rgb_resized, results.pose_landmarks, self.mp_pose.POSE_CONNECTIONS)
+
+        # Overlay depth information at the center
+        depth_center_val = frame_depth_resized[h // 2, w // 2]
+        depth_m = depth_center_val / 1.0 if depth_center_val > 0 else 0.0
+
+        cv2.putText(frame_rgb_resized, f"Depth center: {depth_m:.3f} m",
+                    (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
+
+        # (Fake) draw 2D axes at the center of the image
+        center = (w // 2, h // 2)
+        cv2.line(frame_rgb_resized, center, (center[0] + 50, center[1]), (0, 0, 255), 2)  # X axis - red
+        cv2.line(frame_rgb_resized, center, (center[0], center[1] - 50), (0, 255, 0), 2)  # Y axis - green
+
+        # Show the frame
+        cv2.imshow("Holistic RGB-D Tracking", frame_rgb_resized)
+        if cv2.waitKey(1) & 0xFF == ord('q'):
+            rospy.signal_shutdown("User closed the window")
 
 
 def main():
