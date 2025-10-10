@@ -1,5 +1,5 @@
-string label_landmark
-int32 index_landmark
-geometry_msgs/PoseStamped point
+perception_pkg/HumanLandmarkPosition position
+geometry_msgs/Vector3 plane_norm
+
 
 

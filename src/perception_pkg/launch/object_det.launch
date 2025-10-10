@@ -1,7 +1,7 @@
 <launch>
-    <node pkg="perception_pkg" type="scripts/object_detection.py"      name ="object_detection_node" output="screen"/>
-    <node pkg="perception_pkg" type="scripts/table_det2.py"            name ="table_det2_node" output="screen"/>
-    <node pkg="perception_pkg" type="scripts/move.py"                   name ="move_node" output="screen"/>
-    <node pkg="perception_pkg" type="scripts/grasp_pose_srv.py"        name ="grasp_pose_srv_node" output="screen"/>
+    <node pkg="perception_pkg" type="object_detection.py"      name ="object_detection_node" output="screen"/>
+    <node pkg="perception_pkg" type="table_det2.py"            name ="table_det2_node" output="screen"/>
+    <node pkg="perception_pkg" type="move.py"                   name ="move_node" output="screen"/>
+    <node pkg="perception_pkg" type="grasp_pose_srv.py"        name ="grasp_pose_srv_node" output="screen"/>
     
 </launch>

@@ -197,7 +197,7 @@ catkin_install_python(PROGRAMS
     scripts/skeleton_tracking.py
     scripts/move.py
     scripts/grasp_pose_srv.py
-    scripts/landmark_objcet_map.py
+    scripts/landmark_object_map.py
     scripts/object_detection.py
     scripts/table_det2.py
     DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}

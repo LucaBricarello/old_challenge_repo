@@ -153,13 +153,20 @@ class Mediapipe_TrackingNode:
                 print("Left palm normal (approx):", normal_left)
                 print("Left palm center (approx):", center_left)
 
-                palm.label_landmark = "LEFT_PALM"
-                palm.index_landmark = 33
-                palm.point.header.stamp = rospy.Time.now()
-                palm.point.header.frame_id = "/xtion_rgb_optical_frame"
-                palm.pose.position.x = center_left[2]
-                palm.pose.position.y = center_left[1]
-                palm.pose.position.z = center_left[0]
+                palm.position.label_landmark = "LEFT_PALM"
+                palm.position.index_landmark = 33
+                palm.position.point.header.stamp = rospy.Time.now()
+                palm.position.point.header.frame_id = "/xtion_rgb_optical_frame"
+                palm.position.point.point.x = center_left[2]
+                palm.position.point.point.y = center_left[1]
+                palm.position.point.point.z = center_left[0]
+                
+                
+                palm.plane_norm.x = normal_left[2]
+                palm.plane_norm.y = normal_left[1]
+                palm.plane_norm.z = normal_left[0]
+                
+                
                 print(palm)
                 self.landmark_pub.publish(palm)
             except Exception as e:
@@ -176,6 +183,23 @@ class Mediapipe_TrackingNode:
                 )
                 print("Right palm normal (approx):", normal_right)
                 print("Right palm center (approx):", center_right)
+                
+                palm.position.label_landmark = "RIGHT_PALM"
+                palm.position.index_landmark = 33
+                palm.position.point.header.stamp = rospy.Time.now()
+                palm.position.point.header.frame_id = "/xtion_rgb_optical_frame"
+                palm.position.point.point.x = center_right[2]
+                palm.position.point.point.y = center_right[1]
+                palm.position.point.point.z = center_right[0]
+                
+                
+                palm.plane_norm.x = normal_right[2]
+                palm.plane_norm.y = normal_right[1]
+                palm.plane_norm.z = normal_right[0]
+                
+                
+                
+                
             except Exception as e:
                 rospy.logwarn(f"Failed to compute right palm normal: {e}")
 
