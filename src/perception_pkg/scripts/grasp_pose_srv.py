@@ -23,7 +23,7 @@ import rospy
 import threading
 import numpy as np
 from cv_bridge import CvBridge, CvBridgeError
-from sensor_msgs.msg import Image
+from sensor_msgs.msg import Image, CameraInfo
 from geometry_msgs.msg import PoseStamped, PointStamped
 from std_msgs.msg import Header
 from sklearn.decomposition import PCA
@@ -49,10 +49,7 @@ class GraspPoseServiceOnRequest:
         self.target_frame = rospy.get_param("~target_frame", "base_footprint")
         self.wait_for_messages_timeout = rospy.get_param("~wait_for_messages_timeout", 5.0)  # sec
         self.max_msg_age = rospy.get_param("~max_msg_age", 0.5)
-        self.fx = rospy.get_param("~fx", 525.0)
-        self.fy = rospy.get_param("~fy", 525.0)
-        self.cx = rospy.get_param("~cx", 319.5)
-        self.cy = rospy.get_param("~cy", 239.5)
+        self.camera_info_topic = rospy.get_param("~camera_info_topic", "/xtion/rgb/camera_info")
 
         # storage
         self.bridge = CvBridge()
@@ -61,6 +58,8 @@ class GraspPoseServiceOnRequest:
         self.latest_objects_time = None
         self.latest_depth = None
         self.latest_depth_time = None
+
+        self.intrinsics = None
 
         # TF
         self.tf_buffer = tf2_ros.Buffer(cache_time=rospy.Duration(10.0))
@@ -78,6 +77,14 @@ class GraspPoseServiceOnRequest:
 
         rospy.loginfo("[GraspPoseServiceOnRequest] Ready, service: %s, target_frame: %s",
                       self.service_name, self.target_frame)
+        
+        self.camera_info_sub = rospy.Subscriber(self.camera_info_topic, CameraInfo, self.camera_info_callback)
+        
+    def camera_info_callback(self, msg: CameraInfo):
+        if self.intrinsics is None:
+            self.intrinsics = {'fx': msg.K[0], 'fy': msg.K[4], 'cx': msg.K[2], 'cy': msg.K[5]}
+            rospy.loginfo(f"[YOLO Detector] Camera intrinsics received: {self.intrinsics}")
+            self.camera_info_sub.unregister()
 
     def objects_cb(self, msg):
         with self.lock:
@@ -93,9 +100,17 @@ class GraspPoseServiceOnRequest:
         if t is None:
             return False
         return (rospy.Time.now() - t).to_sec() <= self.max_msg_age
+    
+
 
     def handle_get_grasp(self, req):
         rospy.loginfo(f"[GraspPoseServiceOnRequest] Request received for tool: {req.selected_tool}")
+
+        if self.intrinsics is None:
+            rospy.logwarn_once("Intrinsics not yet received, skipping frame")
+            return
+
+        fx, fy, cx, cy = self.intrinsics['fx'], self.intrinsics['fy'], self.intrinsics['cx'], self.intrinsics['cy']
 
         # wait for messages
         t0 = rospy.Time.now()
@@ -157,31 +172,63 @@ class GraspPoseServiceOnRequest:
         if len(xs) < 30:
             return GetGraspPoseResponse(PoseStamped(), False, "Mask too small / no object pixels")
 
+
+
+
+        # Depth in metri
+        depth_m = depth_cv.astype(np.float32)
+        if depth_m.dtype == np.uint16:
+            depth_m /= 1000.0
+
+        cx_2d = int(np.mean(xs))
+        cy_2d = int(np.mean(ys))
+        #if not np.isfinite(Z_center) or Z_center <= 0:
+        #    rospy.logwarn(f"[YOLO Detector] {label} centroide 2D ha profondità non valida ({Z_center})")
+
+        zss = depth_m[ys, xs]
+        valid_mask = np.isfinite(zss) & (zss > 0)
+
+        if np.any(valid_mask):
+            zs_valid = zss[valid_mask]
+            low_p, high_p = np.percentile(zs_valid, [2, 98])
+            inliers = (zs_valid >= low_p) & (zs_valid <= high_p)
+            zs_in = zs_valid[inliers] if np.any(inliers) else zs_valid
+            Z_mean = float(np.median(zs_in))
+            X_mean = (cx_2d - cx) * Z_mean / fx
+            Y_mean = (cy_2d - cy) * Z_mean / fy
+            centroid_arr = np.array([X_mean, Y_mean, Z_mean])
+
+
+
+
+
+
+
+
         zs = depth_cv[ys, xs]
         valid = zs > 0
         if not np.any(valid):
             return GetGraspPoseResponse(PoseStamped(), False, "No valid depth under mask")
 
         xs = xs[valid]; ys = ys[valid]; zs = zs[valid]
-        X = (xs - self.cx) * zs / self.fx
-        Y = (ys - self.cy) * zs / self.fy
+        X = (xs - cx) * zs / fx
+        Y = (ys - cy) * zs / fy
         Z = zs
 
         points_3d = np.vstack((X, Y, Z)).T
 
-        # Pulizia depth con percentili (come in YOLO)
-        low_p, high_p = np.percentile(zs, [2, 98])
-        inliers = (zs >= low_p) & (zs <= high_p)
-        zs_in = zs[inliers] if np.any(inliers) else zs
-        xs_in = xs[inliers] if np.any(inliers) else xs
-        ys_in = ys[inliers] if np.any(inliers) else ys
-
-        # Calcolo centroide 3D in camera frame
-        Z_mean = float(np.median(zs_in))
-        X_mean = float(np.median((xs_in - self.cx) * zs_in / self.fx))
-        Y_mean = float(np.median((ys_in - self.cy) * zs_in / self.fy))
-        centroid_arr = np.array([X_mean, Y_mean, Z_mean])
-
+        ## Pulizia depth con percentili (come in YOLO)
+        #low_p, high_p = np.percentile(zs, [2, 98])
+        #inliers = (zs >= low_p) & (zs <= high_p)
+        #zs_in = zs[inliers] if np.any(inliers) else zs
+        #xs_in = xs[inliers] if np.any(inliers) else xs
+        #ys_in = ys[inliers] if np.any(inliers) else ys
+#
+        ## Calcolo centroide 3D in camera frame
+        #Z_mean = float(np.median(zs_in))
+        #X_mean = float(np.median((xs_in - self.cx) * zs_in / self.fx))
+        #Y_mean = float(np.median((ys_in - self.cy) * zs_in / self.fy))
+        #centroid_arr = np.array([X_mean, Y_mean, Z_mean])
 
         # PCA for orientation
         pca = PCA(n_components=3)
@@ -242,16 +289,16 @@ class GraspPoseServiceOnRequest:
             grasp_base = tf2_geometry_msgs.do_transform_pose(grasp, transform)
             grasp_base.header.frame_id = self.target_frame
 
-            grasp_base.pose.position.z = grasp.pose.position.z + 0.095
+            grasp_base.pose.position.z = grasp.pose.position.z + 0.12
 
 
-            detected_tools = rospy.get_param("/identified_tools", {})
+            #detected_tools = rospy.get_param("/identified_tools", {})
 
-            point = detected_tools["Screwdriver"]["position"]
+            #point = detected_tools["Screwdriver"]["position"]
 
-            grasp_base.pose.position.x = point[0]
+            #grasp_base.pose.position.x = point[0]
 
-            grasp_base.pose.position.y = point[1]
+            #grasp_base.pose.position.y = point[1]
 
             print(grasp_base)
 

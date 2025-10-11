@@ -42,7 +42,7 @@ class Mediapipe_TrackingNode:
         # Publishers
         self.pub = rospy.Publisher("/hands_pose_tracking/image_annotated", Image, queue_size=1)
         self.landmark_pub = rospy.Publisher("/mediapipe/landmark/position", HumanLandmarkPosition, queue_size=32)
-        self.palm_pub = rospy.Publisher("/mediapipe/palm/pose", HumanLandmarkPose, queue_size=2)
+        self.palm_pub = rospy.Publisher("/mediapipe/pose", HumanLandmarkPose, queue_size=2)
 
         # Subscribers sincronizzati
         rgb_sub = message_filters.Subscriber(rgb_topic, Image)
@@ -251,7 +251,7 @@ class Mediapipe_TrackingNode:
                 center_right[2] =pt_rgb.point.z 
                 
                 palm.position.label_landmark = "RIGHT_PALM"
-                palm.position.index_landmark = 33
+                palm.position.index_landmark = 34
                 palm.position.point.header.stamp = rospy.Time.now()
                 palm.position.point.header.frame_id = "base_footprint"
                 palm.position.point.point.x = center_right[0]
