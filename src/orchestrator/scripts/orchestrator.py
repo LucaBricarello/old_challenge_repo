@@ -30,7 +30,7 @@ def main():
     # inizializzazione unica
     moveit_commander.roscpp_initialize([])
     scene = moveit_commander.PlanningSceneInterface()
-    arm = moveit_commander.MoveGroupCommander("arm")
+    arm = moveit_commander.MoveGroupCommander("arm_torso")
     arm.set_end_effector_link("gripper_grasping_frame")
     print("Planning frame is:", arm.get_planning_frame()) # if not base_footprint change
 
