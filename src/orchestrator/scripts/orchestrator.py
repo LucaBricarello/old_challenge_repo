@@ -34,8 +34,8 @@ def main():
     arm.set_end_effector_link("gripper_grasping_frame")
     print("Planning frame is:", arm.get_planning_frame()) # if not base_footprint change
 
-    arm.set_goal_position_tolerance(0.02)
-    arm.set_goal_orientation_tolerance(0.05)
+    arm.set_goal_position_tolerance(0.01)
+    arm.set_goal_orientation_tolerance(0.02)
     arm.set_planning_time(10.0)
 
     gripper = moveit_commander.MoveGroupCommander("gripper")

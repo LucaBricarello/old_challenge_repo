@@ -24,7 +24,7 @@ import threading
 import numpy as np
 from cv_bridge import CvBridge, CvBridgeError
 from sensor_msgs.msg import Image
-from geometry_msgs.msg import PoseStamped
+from geometry_msgs.msg import PoseStamped, PointStamped
 from std_msgs.msg import Header
 from sklearn.decomposition import PCA
 import tf.transformations as tf_trans
@@ -187,25 +187,39 @@ class GraspPoseServiceOnRequest:
         pca = PCA(n_components=3)
         pca.fit(points_3d)
 
-        # Pose in camera frame
-        grasp = PoseStamped()
-        grasp.header = objs.header  # eredita timestamp & frame dalla RGB camera
 
-        # build axes
-        approach_dir = np.array([0, 0, 1])  # fixed approach axis
-        z_axis = pca.components_[0]
-        y_axis = np.cross(z_axis, approach_dir)
-        if np.linalg.norm(y_axis) < 1e-6:
-            y_axis = np.array([0, 1, 0])  # fallback
+        # build PoseStamped in the camera frame (choose header from mask or centroid)
+        header = Header()
+        header.frame_id = "xtion_rgb_optical_frame"
+
+
+        grasp = PoseStamped()
+        grasp.header = header
+
+        # base_footprint Z axis (up)
+        approach_dir = np.array([0, 0, 1])  # negative Z for "downward approach" FIXED FOR SCREWDRVER
+
+        # build grasp frame: approach from above -Z in base_link frame
+        #x_axis = -pca.components_[2]
+        #y_axis = pca.components_[1]
+        #z_axis = pca.components_[0]
+        z_axis = pca.components_[0]          # gripper opening
+        x_axis = approach_dir         # approach (flip if necessary to point down)
+        y_axis = np.cross(z_axis, x_axis)   # perpendicular, right-handed
         y_axis /= np.linalg.norm(y_axis)
-        x_axis = np.cross(y_axis, z_axis)
+        x_axis = np.cross(y_axis, z_axis)   # re-orthogonalize
         x_axis /= np.linalg.norm(x_axis)
         z_axis /= np.linalg.norm(z_axis)
 
-        R = np.column_stack((x_axis, y_axis, z_axis))
-        T = np.eye(4); T[:3, :3] = R
-        quat = tf_trans.quaternion_from_matrix(T)
+        print(pca)
 
+        R = np.column_stack((x_axis, y_axis, z_axis))
+        T = np.eye(4)
+        T[0:3, 0:3] = R
+        quat = tf_trans.quaternion_from_matrix(T)  # [x,y,z,w]
+
+        print(R)
+        
         grasp.pose.position.x = float(centroid_arr[0])
         grasp.pose.position.y = float(centroid_arr[1])
         grasp.pose.position.z = float(centroid_arr[2])
@@ -214,20 +228,34 @@ class GraspPoseServiceOnRequest:
         grasp.pose.orientation.z = float(quat[2])
         grasp.pose.orientation.w = float(quat[3])
 
-        # transform to base frame
+
+        # after computing grasp.pose.position and grasp.pose.orientation in camera frame:
         try:
+            # lookup transform from grasp.header.frame_id (e.g. camera frame) to target_frame (e.g. base_link)
             transform = self.tf_buffer.lookup_transform(
-                self.target_frame,
-                grasp.header.frame_id,
-                rospy.Time(0),
+                self.target_frame,  # usually "base_link"
+                grasp.header.frame_id,  
+                rospy.Time(0),  # latest available
                 rospy.Duration(1.0)
             )
+
             grasp_base = tf2_geometry_msgs.do_transform_pose(grasp, transform)
             grasp_base.header.frame_id = self.target_frame
 
-            grasp_base.pose.position.z = grasp_base.pose.position.z + 0.11 # adding tiago finger length
+            grasp_base.pose.position.z = grasp.pose.position.z + 0.095
 
-            self.pub_pose.publish(grasp_base) # publisher (opzionale) for rviz visualization
+
+            detected_tools = rospy.get_param("/identified_tools", {})
+
+            point = detected_tools["Screwdriver"]["position"]
+
+            grasp_base.pose.position.x = point[0]
+
+            grasp_base.pose.position.y = point[1]
+
+            print(grasp_base)
+
+            self.pub_pose.publish(grasp_base)
             return GetGraspPoseResponse(grasp_base, True, "ok")
 
         except Exception as e:

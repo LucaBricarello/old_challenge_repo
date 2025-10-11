@@ -39,7 +39,7 @@ class YoloDetectorNode:
         self.conf_thres = rospy.get_param("~conf_threshold", 0.5)
         self.show_window = rospy.get_param("~show_window", True)
         self.camera_info_topic = rospy.get_param("~camera_info_topic", "/xtion/rgb/camera_info")
-        self.camera_frame = rospy.get_param("~camera_frame", "xtion_depth_optical_frame")
+        self.camera_frame = rospy.get_param("~camera_frame", "xtion_rgb_optical_frame")
         self.target_frame = rospy.get_param("~target_frame", "base_footprint")
 
         rospy.loginfo(f"[YOLO Detector] Loading model {model_path} on CPU...")
