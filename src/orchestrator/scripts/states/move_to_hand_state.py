@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import rospy
 import smach
-
+import yaml
 from geometry_msgs.msg import PoseStamped
 
 class MoveToHand(smach.State):
@@ -12,16 +12,32 @@ class MoveToHand(smach.State):
                              input_keys=['command_type'])
 
         self.arm = arm_group
-
-        # add service subscription
+        self.data = None
+        self.path = rospy.get_param("/map_file")
+        
+        try:
+            with open(self.path, "r") as f:
+                self.data= yaml.load_all(f)
+        except Exception as e:
+            rospy.logwarn(f"Error to get palm data from map: {e}")
+        
         
         rospy.loginfo("Connected to service to get hand position.")
-
         rospy.loginfo("MoveToHand state initialized. Using MoveIt to move arm.")
 
     def execute(self, userdata):
 
         # retrieve hand position by calling service
+        palm_lx = self.data["landamrks"][33]
+        palm_rx = self.data["landamrks"][34]
+        
+        pos_palm_lx= palm_lx["pos_center"]
+        pos_palm_rx= palm_rx["pos_center"]
+        
+        norm_palm_lx= palm_lx["pos_norm"]
+        norm_palm_rx= palm_rx["pos_norm"]
+        
+        
         
 
         # build pose msg
