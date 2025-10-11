@@ -1,9 +1,0 @@
-<launch>
-
-    <arg name ="result_flag" default="no"/>
-    <node pkg="perception_pkg" type="skeleton_tracking.py" name="hskeleton_tracking_node" output="screen">
-        <param name="disp_result" value="$(arg result_flag)"/>
-    </node>
-    <node pkg="perception_pkg" type="landmark_object_map.py" name="landmark_objcet_map_node" output="screen"/>
-    
-</launch>

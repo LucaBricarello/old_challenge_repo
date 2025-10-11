@@ -1,0 +1,23 @@
+<launch>
+    <arg name="result_flag" default="no"/>
+
+    <!-- Xtion driver + registration -->
+    <include file="$(find openni2_launch)/launch/openni2.launch" />
+    <node pkg="nodelet" type="nodelet" name="nodelet_manager" args="manager"/>
+    <node pkg="nodelet" type="nodelet" name="register_nodelet"
+          args="load depth_image_proc/register nodelet_manager
+                depth/image_raw:=/camera/depth/image_raw
+                depth/camera_info:=/camera/depth/camera_info
+                depth_registered/image_raw:=/camera/depth_registered/image_raw"/>
+
+    <!-- Detection nodes -->
+    
+    <!-- Skeleton detection -->
+    <include file="$(find perception_pkg)/launch/skeleton_detection.launch">
+        <arg name="result_flag" value="$(arg result_flag)"/>
+    </include>
+    
+    <!-- Object detection -->
+    
+</launch>
+
