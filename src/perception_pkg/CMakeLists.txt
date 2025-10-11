@@ -194,7 +194,7 @@ endif()
 ## Mark executable scripts (Python etc.) for installation
 ## in contrast to setup.py, you can choose the destination
 catkin_install_python(PROGRAMS
-    scripts/skeleton_tracking.py
+    scripts/skeleton_detection.py
     scripts/move.py
     scripts/grasp_pose_srv.py
     scripts/landmark_object_map.py
