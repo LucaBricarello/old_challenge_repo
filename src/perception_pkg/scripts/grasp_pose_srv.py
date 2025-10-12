@@ -44,7 +44,7 @@ class GraspPoseServiceOnRequest:
         self.depth_topic = rospy.get_param("~depth_topic", "/xtion/depth_registered/image_raw")
         self.camera_info_topic = rospy.get_param("~camera_info_topic", "/xtion/rgb/camera_info")
         self.target_frame = rospy.get_param("~target_frame", "base_footprint")
-        self.z_height_offset = rospy.get_param("~z_height_offset", 0.12)
+        self.z_height_offset = rospy.get_param("~z_height_offset", 0.15)
         self.service_name = rospy.get_param("~service_name", "get_grasp_pose")
         self.max_msg_age = rospy.get_param("~max_msg_age", 0.5)
         self.wait_for_messages_timeout = rospy.get_param("~wait_for_messages_timeout", 5.0)
@@ -181,13 +181,31 @@ class GraspPoseServiceOnRequest:
         pca = PCA(n_components=3)
         pca.fit(points_3d)
 
-        z_axis = pca.components_[0]
-        y_axis = pca.components_[1]
-        x_axis = np.cross(y_axis, z_axis)
+        approach_dir_base = np.array([0, 0, -1])  # negative Z for "downward approach" FIXED FOR SCREWDRVER
+
+        # Transform approach_dir_base into camera frame
+        transform = self.tf_buffer.lookup_transform("xtion_rgb_optical_frame",
+                                                    self.target_frame,
+                                                    rospy.Time(0),
+                                                    rospy.Duration(1.0))
+        # Rotation part of the transform
+        q = transform.transform.rotation
+        Rmat = tf_trans.quaternion_matrix([q.x, q.y, q.z, q.w])[:3, :3]
+        approach_dir_camera = Rmat.dot(approach_dir_base)
+
+        z_axis = pca.components_[0]          # gripper opening
+        x_axis = approach_dir_camera         # approach (flip if necessary to point down)
+        y_axis = np.cross(z_axis, x_axis)   # perpendicular, right-handed
+        x_axis = np.cross(y_axis, z_axis)   # re-orthogonalize
+        x_axis /= np.linalg.norm(x_axis)
+        z_axis /= np.linalg.norm(z_axis)
+
         for a in (x_axis, y_axis, z_axis):
             a /= np.linalg.norm(a)
         R = np.column_stack((x_axis, y_axis, z_axis))
-        quat = tf_trans.quaternion_from_matrix(np.vstack((np.hstack((R, np.zeros((3, 1)))), [0, 0, 0, 1])))
+        T = np.eye(4)
+        T[0:3, 0:3] = R
+        quat = tf_trans.quaternion_from_matrix(T)  # [x,y,z,w]
 
         # --- Build pose in camera frame ---
         grasp_cam = PoseStamped()
@@ -196,15 +214,18 @@ class GraspPoseServiceOnRequest:
         grasp_cam.pose.position.x = X_mean
         grasp_cam.pose.position.y = Y_mean
         grasp_cam.pose.position.z = Z_mean
-        grasp_cam.pose.orientation.x, grasp_cam.pose.orientation.y, grasp_cam.pose.orientation.z, grasp_cam.pose.orientation.w = quat
+        grasp_cam.pose.orientation.x = float(quat[0])
+        grasp_cam.pose.orientation.y = float(quat[1])
+        grasp_cam.pose.orientation.z = float(quat[2])
+        grasp_cam.pose.orientation.w = float(quat[3])
 
         # --- Transform to base_footprint ---
         try:
             transform = self.tf_buffer.lookup_transform(self.target_frame, grasp_cam.header.frame_id, rospy.Time(0), rospy.Duration(1.0))
             grasp_base = tf2_geometry_msgs.do_transform_pose(grasp_cam, transform)
             grasp_base.pose.position.z += self.z_height_offset
-            grasp_base.header.frame_id = self.target_frame
 
+            print(grasp_base)
             self.pub_pose.publish(grasp_base)
             rospy.loginfo(f"[GraspPoseServiceOnRequest] Grasp pose in {self.target_frame}: "
                           f"pos=({grasp_base.pose.position.x:.3f}, {grasp_base.pose.position.y:.3f}, {grasp_base.pose.position.z:.3f})")

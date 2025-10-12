@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import rospy
 import smach
+import copy
 
 from geometry_msgs.msg import PoseStamped
 from perception_pkg.srv import GetGraspPose, GetGraspPoseRequest, GetGraspPoseResponse
@@ -49,9 +50,34 @@ class MoveToTool(smach.State):
 
         rospy.loginfo("Moving to tool grasp pose...")
 
+
+        try:
+            pre_target_pose = copy.deepcopy(target_pose)
+
+            pre_target_pose.pose.position.z = pre_target_pose.pose.position.z + 0.1
+
+            self.arm.set_pose_target(pre_target_pose)
+
+            print(pre_target_pose)
+
+            # Esegui
+            result = self.arm.go(wait=True)
+            self.arm.stop()
+            self.arm.clear_pose_targets()
+
+            if result:
+                rospy.loginfo("[MoveToTool] Reached target pose successfully.")
+            else:
+                rospy.logerr("[MoveToTool] Execution failed.")
+
+        except Exception as e:
+            rospy.logerr(f"[MoveToTool] Exception during motion: {e}")
+
         try:
             # Imposta la posa target
             self.arm.set_pose_target(target_pose)
+
+            print(target_pose)
 
             # Pianifica
             #plan = self.arm.plan()
