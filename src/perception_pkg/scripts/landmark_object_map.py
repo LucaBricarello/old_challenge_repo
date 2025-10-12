@@ -28,8 +28,8 @@ class SemanticSLAM:
         rospy.loginfo("Semantic SLAM node started!")
 
     def palm_callback(self, msg):
-        index = msg.position.index_landmark
-
+        index = msg.position.label_landmark
+        
         if index in self.landmarks:
             # aggiorna solo se si sposta più di EPSILON
             self.landmarks[index] = {
@@ -73,7 +73,7 @@ class SemanticSLAM:
         
     def landmark_callback(self, msg):
         """Aggiorna o inserisce landmark umano solo se si sposta più di EPSILON"""
-        index = msg.index_landmark
+        index = msg.label_landmark
 
         if index in self.landmarks:
  

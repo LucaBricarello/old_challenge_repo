@@ -22,7 +22,6 @@ class SearchHand(smach.State):
         self.path = rospy.get_param("/map_file")
 
     def execute(self, userdata):
-                
         # Imposta asse e durata
         goal = PointHeadGoal()
         goal.pointing_frame = "xtion_optical_frame"
@@ -35,8 +34,8 @@ class SearchHand(smach.State):
         goal.target.point.y = 0.707  # sqrt(2)/2
         goal.target.point.z = 1      # punto davanti alla testa del robot (?)
             
-        flag_right= 0
         flag_left= 0
+        flag_right= 0
         rospy.Rate(2.0) # 2 Hz --> 0.5 sec, doesn't make sense be faster than landmark_object_map node
         timer = rospy.Time.now()
         while (flag_right < 2 and flag_left < 2) and ((rospy.Time.now() - timer) < rospy.Duration(20.0)):
@@ -49,25 +48,24 @@ class SearchHand(smach.State):
             
             rospy.loginfo(f"Moving head to look at operator, coordinates {goal.target.point} in frame '{goal.target.header.frame_id}'")
 
-            # Invia goal
+            # Send goal
             self.client.send_goal(goal)
             
             while not (self.client.get_state() == actionlib.GoalStatus.SUCCEEDED) and (flag_right < 2 and flag_left < 2):
                 flag_left = flag_left + 1
                 flag_left = flag_left + 1
-                if "LEFT_PALM" not in self.data["landmarks"] or "RIGHT_SHOULDER" in self.data["landmarks"]:
+                if "LEFT_PALM" not in self.data["landmarks"] or "RIGHT_SHOULDER" not in self.data["landmarks"]:
                     flag_left = 0
-                if "RIGHT_PALM" not in self.data["landmarks"] and "LEFT_SHOULDER" not in self.data["landmarks"]:
+                if "RIGHT_PALM" not in self.data["landmarks"] or "LEFT_SHOULDER" not in self.data["landmarks"]:
                     flag_right = 0
-            
+                rospy.sleep()
+                
             y = goal.target.point.y * -1.0
             
             goal.target.point: Point = Point()
             goal.target.point.x = 0.707
             goal.target.point.y = y
             goal.target.point.z = 1.0
-            
-            rospy.sleep()
             
         if flag_right < 2 and flag_left < 2:
             rospy.loginfo("Hand not found.")
