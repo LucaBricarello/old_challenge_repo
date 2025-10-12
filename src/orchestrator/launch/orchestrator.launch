@@ -4,7 +4,7 @@
        - Top-level keys (e.g., 'joint_states_topic') will be accessible as /joint_states_topic.
        - Nested keys (e.g., 'gripper_monitor_node:gripper_span_threshold') will be accessible
          as /gripper_monitor_node/gripper_span_threshold. -->
-  <rosparam command="load" file="$(find orchestrator)/config/orchestrator_config.yaml" />
+  <rosparam command="load" file="$(find orchestrator)/conf/orchestrator_config.yaml" />
 
   <!-- Launch perception nodes -->
   <node pkg="perception_pkg" type="table_det2.py" name="table_plane_ident" output="screen"/>
