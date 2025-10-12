@@ -20,7 +20,7 @@ class SemanticSLAM:
         rospy.Subscriber("/mediapipe/landmark/position",HumanLandmarkPosition,self.landmark_callback,queue_size=50)
         rospy.Subscriber("/mediapipe/pose",HumanLandmarkPose,self.palm_callback,queue_size=10)
         # Subscriber agli oggetti segmentati
-        rospy.Subscriber("/segmentation/objects", DetectedObjects,self.object_callback,queue_size=10)
+        rospy.Subscriber("detected_objects", DetectedObjects,self.object_callback,queue_size=10)
         # Timer per salvare periodicamente la mappa
         self.save_period = rospy.get_param("~save_period", 0.5)  # sec
         rospy.Timer(rospy.Duration(self.save_period), self.save_map)
@@ -105,12 +105,14 @@ class SemanticSLAM:
         """Aggiorna o inserisce oggetto segmentato"""
         total_obects = msg.objects
         for  object in total_obects :
-            index_class = object.index_cls
-            if object in self.objects:
+            index_class = object.label
+            print(self.objects)
+            if index_class in self.objects:
                 
                 # tool position is  changed too much in time 
                 self.objects[index_class] = {
                     "class": object.label,
+                    "id": object.index_cls,
                     "confidence": object.confidence,
                     "pos_centroid_x":{
                         "x" : object.position.point.x,
@@ -124,6 +126,7 @@ class SemanticSLAM:
             else:
                 self.objects[index_class] = {
                     "class": object.label,
+                    "id": object.index_cls,
                     "confidence": object.confidence,
                     "pos_centroid_x":{
                         "x" : object.position.point.x,
