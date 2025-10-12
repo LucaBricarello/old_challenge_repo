@@ -105,7 +105,7 @@ find_package(catkin REQUIRED COMPONENTS
 catkin_package(
 #  INCLUDE_DIRS include
 #  LIBRARIES orchestrator
-#  CATKIN_DEPENDS rospy smach smach_ros
+CATKIN_DEPENDS rospy smach smach_ros
 #  DEPENDS system_lib
 )
 
@@ -162,20 +162,6 @@ include_directories(
 ## in contrast to setup.py, you can choose the destination
 catkin_install_python(PROGRAMS
   scripts/orchestrator.py
-  scripts/states/add_tool_to_obstacles_state.py
-  scripts/states/close_gripper_state.py
-  scripts/states/find_table_state.py
-  scripts/states/look_at_point_state.py
-  scripts/states/look_for_tool_state.py
-  scripts/states/look_tool_centroid_state.py
-  scripts/states/move_centroid_pose_state.py
-  scripts/states/move_to_hand_state.py
-  scripts/states/move_to_idle_state.py
-  scripts/states/move_to_tool_state.py
-  scripts/states/open_gripper_state.py
-  scripts/states/remove_tool_from_obstacles_state.py
-  scripts/states/search_hand_state.py
-  scripts/states/wait_command_state.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 

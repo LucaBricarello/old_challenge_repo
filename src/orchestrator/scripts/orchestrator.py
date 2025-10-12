@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 import rospy
+
+import os
+import sys
+
 import smach
 import moveit_commander
 import yaml
 
 from geometry_msgs.msg import PoseStamped
 
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from states.look_at_point_state import LookAtPoint
 from states.find_table_state import FindTable
 from states.look_for_tool_state import LookForTools

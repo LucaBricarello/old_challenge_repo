@@ -1,3 +1,16 @@
 <launch>
-    <node pkg="orchestrator" type="orchestrator.py" name="move_to_hand_state" output="screen"/>
+  <!-- Launch perception nodes -->
+  <node pkg="perception_pkg" type="table_det2.py" name="table_plane_ident" output="screen"/>
+  <node pkg="perception_pkg" type="grasp_pose_srv.py" name="grasp_pose_service_on_request" output="screen"/>
+  <node pkg="perception_pkg" type="object_detection.py" name="yolo_detector" output="screen"/>
+  <node pkg="perception_pkg" type="move.py" name="move_to_grasp_client" output="screen"/>
+  <node pkg="perception_pkg" type="landmark_object_map.py" name="semantic_slam_node" output="screen"/>
+  <!-- NB: to see the log of one node do:
+  
+  tail -f ~/.ros/log/latest/<name_nodo>-1.log
+  
+  -->
+
+  <!-- Launch orchestrator node -->
+  <node pkg="orchestrator" type="orchestrator.py" name="move_to_hand_state" output="screen"/>
 </launch>
