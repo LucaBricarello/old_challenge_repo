@@ -33,22 +33,20 @@ class SearchHand(smach.State):
         goal.target.point.x         = 0.707  # sqrt(2)/2
         goal.target.point.y         = 0.707  # sqrt(2)/2
         goal.target.point.z         = 1      # punto davanti alla testa del robot (?)
-            
+        
+        palm_left      = Point()
+        palm_right     = Point()
+        shoulder_left  = Point()
+        shoulder_right = Point()
+        
         flag_left  = 0
         flag_right = 0
         rospy.Rate(2.0) # 2 Hz --> 0.5 sec, doesn't make sense be faster than landmark_object_map node
         timer = rospy.Time.now()
         while (flag_right < 2 and flag_left < 2) and ((rospy.Time.now() - timer) < rospy.Duration(20.0)):
-            
-            
-            rospy.loginfo(f"Moving head to look at operator, coordinates {goal.target.point} in frame '{goal.target.header.frame_id}'")
-
             # Send goal
             self.client.send_goal(goal)
-            prev_palm_left      = Point()
-            prev_palm_right     = Point()
-            prev_shoulder_left  = Point()
-            prev_shoulder_right = Point()
+            rospy.loginfo(f"Moving head to look at operator, coordinates {goal.target.point} in frame '{goal.target.header.frame_id}'")
             
             while not (self.client.get_state() == actionlib.GoalStatus.SUCCEEDED) and (flag_right < 2 and flag_left < 2):
                 # Read the data from the yaml file
@@ -56,20 +54,22 @@ class SearchHand(smach.State):
                     with open(self.path, "r") as f:
                         self.data = yaml.load_all(f)
                 except:
+                    self.data: list = list()
                     break
+            
                 flag_left = flag_left + 1
                 flag_left = flag_left + 1
                 
-                if  not landmark_changed(prev_palm_left,self.data["landmarks"]["LEFT_PALM"]["pos_center"]) and not landmark_changed(prev_shoulder_left,self.data["landmarks"]["LEFT_SHOULDER"]["pos_center"]):
+                if  not landmark_changed(palm_left,self.data["landmarks"]["LEFT_PALM"]["pos_center"]) and not landmark_changed(shoulder_left,self.data["landmarks"]["LEFT_SHOULDER"]["pos_center"]):
                     flag_left = 0
                     
-                if not landmark_changed(prev_palm_right,self.data["landmarks"]["RIGHT_PALM"]["pos_center"]) and not landmark_changed(prev_shoulder_right,self.data["landmarks"]["RIGHT_SHOULDER"]["pos_center"]):
+                if not landmark_changed(palm_right,self.data["landmarks"]["RIGHT_PALM"]["pos_center"]) and not landmark_changed(shoulder_right,self.data["landmarks"]["RIGHT_SHOULDER"]["pos_center"]):
                     flag_right = 0
                     
-                prev_palm_left      = self.data["landmarks"]["LEFT_PALM"]["pos_center"]
-                prev_palm_right     = self.data["landmarks"]["RIGHT_PALM"]["pos_center"]
-                prev_shoulder_left  = self.data["landmarks"]["LEFT_SHOULDER"]["pos_center"]
-                prev_shoulder_right = self.data["landmarks"]["RIGHT_SHOULDER"]["pos_center"]
+                palm_left      = self.data["landmarks"]["LEFT_PALM"]["pos_center"]
+                palm_right     = self.data["landmarks"]["RIGHT_PALM"]["pos_center"]
+                shoulder_left  = self.data["landmarks"]["LEFT_SHOULDER"]["pos_center"]
+                shoulder_right = self.data["landmarks"]["RIGHT_SHOULDER"]["pos_center"]
                             
                 rospy.sleep()
                 
@@ -89,13 +89,13 @@ class SearchHand(smach.State):
             if (flag_left >= 2):
                 choise = (
                         math.sqrt(
-                        self.data["landmarks"]["LEFT_PALM"]["pos_center"]["x"]**2 + 
-                        self.data["landmarks"]["LEFT_PALM"]["pos_center"]["y"]**2 + 
-                        self.data["landmarks"]["LEFT_PALM"]["pos_center"]["z"]**2
+                        palm_left["x"]**2 + 
+                        palm_left["y"]**2 + 
+                        palm_left["z"]**2
                         ) - math.sqrt(
-                            self.data["landmarks"]["RIGHT_PALM"]["pos_center"]["x"]**2 + 
-                            self.data["landmarks"]["RIGHT_PALM"]["pos_center"]["y"]**2 + 
-                            self.data["landmarks"]["RIGHT_PALM"]["pos_center"]["z"]**2
+                            palm_right["x"]**2 + 
+                            palm_right["y"]**2 + 
+                            palm_right["z"]**2
                         )
                     )
                 
