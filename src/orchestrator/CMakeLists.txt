@@ -117,6 +117,7 @@ catkin_package(
 ## Your package locations should be listed before other locations
 include_directories(
 # include
+  
   ${catkin_INCLUDE_DIRS}
 )
 
@@ -159,10 +160,24 @@ include_directories(
 
 ## Mark executable scripts (Python etc.) for installation
 ## in contrast to setup.py, you can choose the destination
- catkin_install_python(PROGRAMS
-
-   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
- )
+catkin_install_python(PROGRAMS
+  scripts/orchestrator.py
+  scripts/states/add_tool_to_obstacles_state.py
+  scripts/states/close_gripper_state.py
+  scripts/states/find_table_state.py
+  scripts/states/look_at_point_state.py
+  scripts/states/look_for_tool_state.py
+  scripts/states/look_tool_centroid_state.py
+  scripts/states/move_centroid_pose_state.py
+  scripts/states/move_to_hand_state.py
+  scripts/states/move_to_idle_state.py
+  scripts/states/move_to_tool_state.py
+  scripts/states/open_gripper_state.py
+  scripts/states/remove_tool_from_obstacles_state.py
+  scripts/states/search_hand_state.py
+  scripts/states/wait_command_state.py
+  DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+)
 
 ## Mark executables for installation
 ## See http://docs.ros.org/melodic/api/catkin/html/howto/format1/building_executables.html

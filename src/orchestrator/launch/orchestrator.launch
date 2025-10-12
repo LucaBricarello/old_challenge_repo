@@ -1,0 +1,3 @@
+<launch>
+    <node pkg="orchestrator" type="orchestrator.py" name="move_to_hand_state" output="screen"/>
+</launch>
