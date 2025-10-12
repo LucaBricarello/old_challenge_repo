@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 import rospy
 import smach
+import numpy as np
+import tf.transformations as tf_trans
 
 from geometry_msgs.msg import PoseStamped
 
@@ -17,22 +19,35 @@ class MoveColorPose(smach.State):
 
     def execute(self, userdata):
 
-        selected_tool = userdata.tool_type
+        selected_color = userdata.color
+        color_map_point_data = userdata.color_map_point
 
+        point = color_map_point_data[selected_color]['point']
+        frame = color_map_point_data[selected_color]['frame'] # shoulf already be base_footprint
 
-        # retrieve selected_tool centroid from ros_params (could also be a predefined pose)
+        # BUILDING PRE DEFINED DROPPING ORIENTATION
+        z_axis = [0, 0, -1]          # gripper opening
+        x_axis = [-1, 0, 0]         # approach (flip if necessary to point down)
+        y_axis = np.cross(z_axis, x_axis)   # perpendicular, right-handed
+
+        for a in (x_axis, y_axis, z_axis):
+            a /= np.linalg.norm(a)
+        R = np.column_stack((x_axis, y_axis, z_axis))
+        T = np.eye(4)
+        T[0:3, 0:3] = R
+        quat = tf_trans.quaternion_from_matrix(T)  # [x,y,z,w]
 
         # build pose msg
         target_pose = PoseStamped()
 
-        target_pose.header.frame_id = "base_footprint" 
-        target_pose.pose.position.x = 0 # ros param get
-        target_pose.pose.position.y = 0 # ros param get
-        target_pose.pose.position.z = 0 # ros param get
-        target_pose.pose.orientation.x = 0 # ros param get
-        target_pose.pose.orientation.y = 0 # ros param get
-        target_pose.pose.orientation.z = 0 # ros param get
-        target_pose.pose.orientation.w = 0 # ros param get
+        target_pose.header.frame_id = frame
+        target_pose.pose.position.x = point[0]
+        target_pose.pose.position.y = point[1]
+        target_pose.pose.position.z = point[2] + 0.1 # dropping the tool 10 cm higher than the table
+        target_pose.pose.orientation.x = float(quat[0])
+        target_pose.pose.orientation.y = float(quat[1])
+        target_pose.pose.orientation.z = float(quat[2])
+        target_pose.pose.orientation.w = float(quat[3])
 
         rospy.loginfo("Moving to tool drop pose...")
 
