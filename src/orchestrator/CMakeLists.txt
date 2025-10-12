@@ -106,7 +106,7 @@ generate_messages(
 catkin_package(
 #  INCLUDE_DIRS include
 #  LIBRARIES orchestrator
-CATKIN_DEPENDS rospy smach smach_ros
+CATKIN_DEPENDS rospy std_msgs smach smach_ros message_runtime
 #  DEPENDS system_lib
 )
 

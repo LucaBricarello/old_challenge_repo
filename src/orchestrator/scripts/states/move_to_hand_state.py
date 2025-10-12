@@ -13,7 +13,7 @@ class MoveToHand(smach.State):
     def __init__(self, arm_group):
         smach.State.__init__(self,
                              outcomes=['take_tool', 'from_hand', 'aborted'],
-                             input_keys=['command_type'])
+                             input_keys=['command_type','target_id'])
 
         self.arm = arm_group
         self.data = None
@@ -29,7 +29,7 @@ class MoveToHand(smach.State):
         rospy.loginfo("Connected to service to get hand position.")
         rospy.loginfo("MoveToHand state initialized. Using MoveIt to move arm.")
 
-    def quaternion_from_normal(normal):
+    def __quaternion_from_normal(normal):
         normal = np.array(normal) / np.linalg.norm(normal)
         z_axis = normal
 
@@ -47,67 +47,35 @@ class MoveToHand(smach.State):
         return quaternion_from_matrix(R)
 
     def execute(self, userdata):
-
         # retrieve hand position by calling service
-        palm_lx = self.data["landamrks"]["LEFT_PALM"]
-        palm_rx = self.data["landamrks"]["RIGHT_PALM"]
+        palm = self.data["landamrks"][userdata.target_id]
         
-        pos_palm_lx= palm_lx["pos_center"]
-        pos_palm_rx= palm_rx["pos_center"]
+        pos_palm = palm["pos_center"]
         
-        norm_palm_lx= palm_lx["pos_norm"]
-        norm_palm_rx= palm_rx["pos_norm"]
+        norm_palm = palm["pos_norm"]
         
         target_pose = PoseStamped()
-
-        # to decide the hand to reach I suppose the human will move his hand toward the robot, making target hand closer to the robot
-        # based on the command it is possible to select the hand differently
-        # WAITING FOR COMMAND PART
-        dist_rx = math.sqrt(palm_rx["x"]**2 +palm_rx["y"]**2+palm_rx["z"]**2)
-        dist_lx = math.sqrt(palm_lx["x"]**2 +palm_lx["y"]**2+palm_lx["z"]**2)
         
-        # Associare Mano da gestire
-        if dist_lx < dist_rx:
-            # I get left hand of human
-            
+        try:
             # calcolo il quaternione
-            qx, qy, qz, qw = self.quaternion_from_normal(norm_palm_lx)
+            qx, qy, qz, qw = self.__quaternion_from_normal(norm_palm)
             
             # build pose msg
-
             target_pose.header.frame_id = "base_footprint" 
-            target_pose.pose.position.x = pos_palm_lx["x"] # from service
-            target_pose.pose.position.y = pos_palm_lx["y"] # from service
-            target_pose.pose.position.z = pos_palm_lx["z"] # from service
+            target_pose.pose.position.x = pos_palm["x"] # from service
+            target_pose.pose.position.y = pos_palm["y"] # from service
+            target_pose.pose.position.z = pos_palm["z"] # from service
             target_pose.pose.orientation.x = qx # ros param get
             target_pose.pose.orientation.y = qy # ros param get
             target_pose.pose.orientation.z = qz # ros param get
             target_pose.pose.orientation.w = qw # ros param get
-        elif dist_lx > dist_rx:
-            # I get right hand of human
-
-            
-            # calcolo il quaternione
-            qx, qy, qz, qw = self.quaternion_from_normal(norm_palm_rx)
-            
-            # build pose msg
-
-            target_pose.header.frame_id = "base_footprint" 
-            target_pose.pose.position.x = pos_palm_rx["x"] # from service
-            target_pose.pose.position.y = pos_palm_rx["y"] # from service
-            target_pose.pose.position.z = pos_palm_rx["z"] # from service
-            target_pose.pose.orientation.x = qx # ros param get
-            target_pose.pose.orientation.y = qy # ros param get
-            target_pose.pose.orientation.z = qz # ros param get
-            target_pose.pose.orientation.w = qw # ros param get
-        else:
+        except Exception as e:
             rospy.logerr("Unexpected Error: MoveToHand")
             return 'aborted'
         
         rospy.loginfo("Moving to hand pose...")
 
         try:
-
             # Imposta la posa target
             self.group.set_pose_target(target_pose)
 

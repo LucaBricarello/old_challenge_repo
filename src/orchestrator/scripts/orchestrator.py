@@ -9,6 +9,7 @@ import moveit_commander
 import yaml
 
 from geometry_msgs.msg import PoseStamped
+from smach_ros import IntrospectionServer
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from states.look_at_point_state import LookAtPoint
@@ -75,7 +76,7 @@ def main():
     sm.userdata.look_point_left = (0.3, 0.3, 0.4)
     sm.userdata.look_point_right = (0.3, -0.3, 0.4)
 
-    sm.userdata.operator_position = (0, 0, 1)     # supposed operator position
+    sm.userdata.id_position = ""
 
     # end effector idle pose definition CHANGE
     idle_pose_def = PoseStamped()
@@ -184,7 +185,7 @@ def main():
                                SearchHand(),
                                transitions={'succeeded':'MOVE_TO_HAND',
                                             'aborted':'FAILED'},
-                               remapping={'target_point':'operator_position',
+                               remapping={'target_id':'id_position',
                                           'target_frame':'look_frame'})
         
         # CHRI create service node that retrives hand position wrt base_footprint
@@ -195,7 +196,8 @@ def main():
                                transitions={'take_tool':'OPEN_GRIPPER',
                                             'from_hand':'CLOSE_GRIPPER',
                                             'aborted':'FAILED'},
-                               remapping={'branch':'command_type'})
+                               remapping={'branch':'command_type',
+                                          'target_id':'id_position'})
         
         # TESTABLE WITH DUMMY ENDING
         # GIAN study how to control gripper joints position and stop drop tool sequence
@@ -232,9 +234,14 @@ def main():
                                transitions={'succeeded':'WAIT_COMMAND',
                                             'aborted':'FAILED'},
                                remapping={'target_pose':'idle_pose'})
-
+    
+    sis = IntrospectionServer('tiago_smach_server', sm, '/SM_ROOT')
+    sis.start()
+    
     outcome = sm.execute()
     rospy.loginfo(f"State machine finished with outcome: {outcome}")
-
+    
+    sis.stop()
+    
 if __name__ == '__main__':
     main()
