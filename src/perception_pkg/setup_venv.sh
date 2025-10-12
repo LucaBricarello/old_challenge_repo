@@ -15,3 +15,7 @@ fi
 source "$VENV_PATH/bin/activate"
 pip install --upgrade pip
 pip install -r "$PKG_PATH/requirements.txt"
+
+# Install OpenNI2 launch package for ROS Noetic to allign the Depth image to the RGB image
+sudo apt update
+sudo apt install ros-noetic-openni2-launch
