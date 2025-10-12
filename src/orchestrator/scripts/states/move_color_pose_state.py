@@ -4,16 +4,16 @@ import smach
 
 from geometry_msgs.msg import PoseStamped
 
-class MoveCentroidPose(smach.State):
+class MoveColorPose(smach.State):
 
     def __init__(self, arm_group):
         smach.State.__init__(self,
                              outcomes=['succeeded', 'aborted'],
-                             input_keys=['tool_type'])
+                             input_keys=['color', 'color_map_point'])
 
         self.arm = arm_group
 
-        rospy.loginfo("MoveCentroidPose state initialized. Using MoveIt to move arm.")
+        rospy.loginfo("MoveColorPose state initialized. Using MoveIt to move arm.")
 
     def execute(self, userdata):
 
@@ -45,7 +45,7 @@ class MoveCentroidPose(smach.State):
             plan = self.group.plan()
 
             if not plan or len(plan.joint_trajectory.points) == 0:
-                rospy.logerr("MoveCentroidPose: no plan found!")
+                rospy.logerr("MoveColorPose: no plan found!")
                 return 'aborted'
 
             # Esegui
@@ -61,5 +61,5 @@ class MoveCentroidPose(smach.State):
                 return 'aborted'
 
         except Exception as e:
-            rospy.logerr(f"MoveCentroidPose failed: {e}")
+            rospy.logerr(f"MoveColorPose failed: {e}")
             return 'aborted'

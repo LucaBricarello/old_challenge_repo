@@ -21,7 +21,7 @@ from states.search_hand_state import SearchHand
 from states.close_gripper_state import CloseGripper
 from states.open_gripper_state import OpenGripper
 from states.move_to_idle_state import MoveToIdle
-from states.move_centroid_pose_state import MoveCentroidPose
+from states.move_color_pose_state import MoveColorPose
 from states.move_to_hand_state import MoveToHand
 from states.move_to_tool_state import MoveToTool
 from states.remove_tool_from_obstacles_state import RemoveToolFromObstacles
@@ -94,7 +94,31 @@ def main():
 
 
 
+    color_map_point_def = {
+        'Red': {
+            'point': (0.0, 0.0, 0.0),
+            'frame': "base_footprint"
+        },
+        'Blue': {
+            'point': (0.0, 0.0, 0.0),
+            'frame': "base_footprint"
+        },
+        'Green': {
+            'point': (0.0, 0.0, 0.0),
+            'frame': "base_footprint"
+        },
+        'Yellow': {
+            'point': (0.0, 0.0, 0.0),
+            'frame': "base_footprint"
+        },
+    }
 
+    sm.userdata.color_map_point_detected = color_map_point_def
+
+
+    # To retrive value
+    #color_map_point_def['Red']['point']   # -> (0.0, 0.0, 0.0)
+    #color_map_point_def['Red']['frame']   # -> "base_footprint"
 
 
 
@@ -141,6 +165,7 @@ def main():
                                             'aborted':'WAIT_COMMAND',
                                             'close':'DONE'},
                                remapping={'tool_type':'selected_tool',
+                                          'color':'selected_color',
                                           'branch':'command_type'})
         
         # DONE (READY FOR TESTING)
@@ -175,7 +200,7 @@ def main():
         smach.StateMachine.add('CLOSE_GRIPPER',
                                CloseGripper(gripper),
                                transitions={'take_tool':'SEARCH_HAND',
-                                            'from_hand':'MOVE_CENTROID_POSE',
+                                            'from_hand':'MOVE_COLOR_POSE',
                                             'aborted':'FAILED'},
                                remapping={'branch':'command_type'})
         
@@ -206,26 +231,27 @@ def main():
         smach.StateMachine.add('OPEN_GRIPPER',
                                OpenGripper(gripper),
                                transitions={'take_tool':'MOVE_TO_IDLE',
-                                            'from_hand':'ADD_TOOL_TO_OBSTACLES',
+                                            'from_hand':'MOVE_TO_IDLE',
                                             'aborted':'FAILED'},
                                remapping={'branch':'command_type'})
         
         # CHRI
         # TO FINISH ... retrieve centroid position from rosparams
         # retrieve selected tool centroid from rosparams, move to that position with predefined orientation
-        smach.StateMachine.add('MOVE_CENTROID_POSE',
-                               MoveCentroidPose(arm),
+        smach.StateMachine.add('MOVE_COLOR_POSE',
+                               MoveColorPose(arm),
                                transitions={'succeeded':'OPEN_GRIPPER',
                                             'aborted':'FAILED'},
-                               remapping={'tool_type':'selected_tool'})
+                               remapping={'color':'selected_color',
+                                          'color_map_point':'color_map_point_detected'})
 
         # DONE (READY FOR TESTING) (TO_BE_REMOVED)
         # adds tool given in input to obstacle list
-        smach.StateMachine.add('ADD_TOOL_TO_OBSTACLES',
-                               AddToolToObstacles(scene),
-                               transitions={'succeeded':'MOVE_TO_IDLE',
-                                            'aborted':'FAILED'},
-                               remapping={'tool_type':'selected_tool'})
+        #smach.StateMachine.add('ADD_TOOL_TO_OBSTACLES',
+        #                       AddToolToObstacles(scene),
+        #                       transitions={'succeeded':'MOVE_TO_IDLE',
+        #                                    'aborted':'FAILED'},
+        #                       remapping={'tool_type':'selected_tool'})
 
         # DONE (READY FOR TESTING)
         # moves gripper to idle pose (Idle pose defined as rosparameter)
