@@ -31,7 +31,7 @@ import tf2_geometry_msgs
 from perception_pkg.msg import DetectedObject, DetectedObjects
 
 last_timestamp_computation = 0.0
-object_list = ['screwdriver', 'hammer', 'wrench', 'plier']
+object_list = ['Screwdriver', 'Torch', 'Wrench', 'Pliers']
 
 
 class YoloDetectorNode:

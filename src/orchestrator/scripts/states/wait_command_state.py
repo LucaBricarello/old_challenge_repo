@@ -21,7 +21,7 @@ class WaitCommand(smach.State):
             tool_name = input("Which tool to pick? ").strip()
 
             # Controlla che sia un tool valido
-            valid_tools = ['Screwdriver', 'wrench', 'torch', 'pliers']
+            valid_tools = ['Screwdriver', 'Wrench', 'Torch', 'Pliers']
 
             if tool_name not in valid_tools:
                 rospy.logwarn(f"Invalid tool '{tool_name}'. Valid options are: {valid_tools}")
