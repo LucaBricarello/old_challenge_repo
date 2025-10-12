@@ -78,17 +78,17 @@ def main():
 
     sm.userdata.id_position = ""
 
-    # end effector idle pose definition CHANGE
-    idle_pose_def = PoseStamped()
 
-    idle_pose_def.header.frame_id = "base_footprint" 
-    idle_pose_def.pose.position.x = 0
-    idle_pose_def.pose.position.y = 0
-    idle_pose_def.pose.position.z = 0
-    idle_pose_def.pose.orientation.x = 0
-    idle_pose_def.pose.orientation.y = 0
-    idle_pose_def.pose.orientation.z = 0
-    idle_pose_def.pose.orientation.w = 0
+    idle_pose_def = {
+        'torso_lift_joint': 0.0,
+        'arm_1_joint': 0.0,
+        'arm_2_joint': 0.0,
+        'arm_3_joint': 0.0,
+        'arm_4_joint': 0.0,
+        'arm_5_joint': 0.0,
+        'arm_6_joint': 0.0,
+        'arm_7_joint': 0.0,
+    }
 
     sm.userdata.idle_pose = idle_pose_def
 
@@ -233,7 +233,7 @@ def main():
                                MoveToIdle(arm),
                                transitions={'succeeded':'WAIT_COMMAND',
                                             'aborted':'FAILED'},
-                               remapping={'target_pose':'idle_pose'})
+                               remapping={'target_joint':'idle_pose'})
     
     sis = IntrospectionServer('tiago_smach_server', sm, '/SM_ROOT')
     sis.start()

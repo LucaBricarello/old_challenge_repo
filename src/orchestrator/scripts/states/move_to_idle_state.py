@@ -18,17 +18,10 @@ class MoveToIdle(smach.State):
 
         try:
             # retrieve idle pose
-            idle_pose = userdata.target_pose
+            idle_joint_values = userdata.target_pose   # ora contiene joint values
 
-            # Imposta la posa target
-            self.group.set_pose_target(idle_pose)
-
-            # Pianifica
-            plan = self.group.plan()
-
-            if not plan or len(plan.joint_trajectory.points) == 0:
-                rospy.logerr("MoveToIdle: no plan found!")
-                return 'aborted'
+            # set joint target value
+            self.group.set_joint_value_target(idle_joint_values)
 
             # Esegui
             result = self.group.go(wait=True)
