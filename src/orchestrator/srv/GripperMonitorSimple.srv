@@ -1,0 +1,6 @@
+# Request
+bool enable_monitoring  # True to start/enable monitoring, False to stop/disable
+---
+# Response
+bool success            # True if the request was processed successfully
+string message          # A message about the outcome (e.g., "Monitoring started", "Monitoring stopped")

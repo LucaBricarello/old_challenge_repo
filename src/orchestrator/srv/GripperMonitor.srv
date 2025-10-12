@@ -1,0 +1,7 @@
+# Request
+bool enable_monitoring      # True to start/enable monitoring, False to stop/disable
+float32 expected_span       # The expected gripper opening (span) when gripping the object
+---
+# Response
+bool success                # True if the request was processed successfully
+string message              # A message about the outcome (e.g., "Monitoring started", "Monitoring stopped")

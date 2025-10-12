@@ -59,10 +59,15 @@
   <exec_depend>smach</exec_depend>
   <exec_depend>smach_ros</exec_depend>
 
+    <!-- Add these two lines for custom message/service generation -->
+  <build_depend>message_generation</build_depend>
+  <exec_depend>message_runtime</exec_depend>
+
 
   <!-- The export tag contains other, unspecified, tags -->
   <export>
     <!-- Other tools can request additional information be placed here -->
-
+    <message_type>srv/GripperMonitor</message_type> <!-- Optional, but good practice -->
+    <message_type>srv/GripperMonitorSimple</message_type> <!-- Optional, but good practice -->
   </export>
 </package>

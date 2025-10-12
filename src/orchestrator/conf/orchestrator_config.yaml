@@ -1,0 +1,36 @@
+# =========================================================
+# Configuration Parameters for the TIAGo Orchestrator Package
+# =========================================================
+
+# --- Shared ROS Resource Names ---
+# These parameters will be loaded directly into the global ROS Parameter Server namespace '/'.
+# Nodes should access them using rospy.get_param('topic_name', default) (without leading /).
+joint_states_topic: "/joint_states"
+slippage_event_topic: "/tiago_state_machine/event/slippage"
+gripper_monitor_control_service: "gripper_monitor/control"
+# Add other shared topic/service names here (e.g., for camera, navigation, etc.)
+
+
+# --- Gripper Monitor Node Parameters (for gripper_monitor_node.py) ---
+# These parameters are specific to the 'gripper_monitor_node'.
+# When the entire YAML is loaded globally, these will reside under '/gripper_monitor_node/'.
+# Nodes should access them using rospy.get_param('~param_name', default_value).
+gripper_monitor_node:
+  # Names of the gripper's right and left finger joints as reported in /joint_states.
+  # VERIFY THESE NAMES ON YOUR TIAGo ROBOT.
+  gripper_right_joint_name: "gripper_right_finger_joint"
+  gripper_left_joint_name: "gripper_left_finger_joint"
+
+  # The maximum allowed total span (distance between the two gripper fingers)
+  # before slippage is detected. This is used in the simple version (gripper_monitor_simple.py).
+  # TUNE THIS EMPIRICALLY based on "empty" gripper span and smallest object.
+  gripper_span_threshold: 0.01
+
+  # Number of consecutive readings below threshold to confirm slippage.
+  slippage_debounce_count: 5 
+
+  # In the improved version (gripper_monitor.py), the gripper span threshold is computed as:
+  # gripper_span_threshold = expected gripper span - (span_slippage_tolerance)
+  span_slippage_tolerance: 0.01 
+  # Minimum absolute effort (current/torque???) on the monitored joint to consider slippage.
+  min_absolute_effort_for_slippage: 0.05

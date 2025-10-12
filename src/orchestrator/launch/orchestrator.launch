@@ -1,4 +1,11 @@
 <launch>
+
+  <!-- Load the entire orchestrator_config.yaml into the global ROS Parameter Server namespace '/'.
+       - Top-level keys (e.g., 'joint_states_topic') will be accessible as /joint_states_topic.
+       - Nested keys (e.g., 'gripper_monitor_node:gripper_span_threshold') will be accessible
+         as /gripper_monitor_node/gripper_span_threshold. -->
+  <rosparam command="load" file="$(find orchestrator)/config/orchestrator_config.yaml" />
+
   <!-- Launch perception nodes -->
   <node pkg="perception_pkg" type="table_det2.py" name="table_plane_ident" output="screen"/>
   <node pkg="perception_pkg" type="grasp_pose_srv.py" name="grasp_pose_service_on_request" output="screen"/>
@@ -13,4 +20,12 @@
 
   <!-- Launch orchestrator node -->
   <node pkg="orchestrator" type="orchestrator.py" name="move_to_hand_state" output="screen"/>
+
+  <!-- Launch the simple gripper monitor node.
+       - The 'type' now correctly points to your 'gripper_monitor_simple.py' script.
+       - The 'name' 'gripper_monitor_node' is crucial. It ensures the node picks up
+         parameters defined under 'gripper_monitor_node:' in the YAML via '~param_name' access.
+         The Python node's rospy.init_node() call must also use 'gripper_monitor_node'. -->
+  <node pkg="orchestrator" type="gripper_monitor_simple.py" name="gripper_monitor_node" output="screen" />
+  
 </launch>
