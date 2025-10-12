@@ -20,6 +20,7 @@ if ros_python_path not in sys.path:
 
 import rospy
 import cv2
+import rospkg
 import numpy as np
 from ultralytics import YOLO
 from sensor_msgs.msg import Image, CameraInfo
@@ -35,9 +36,10 @@ object_list = ['screwdriver', 'hammer', 'wrench', 'plier']
 
 class YoloDetectorNode:
     def __init__(self):
-        model_path = rospy.get_param("~model_path", "best.pt")
+        pkg_path = rospkg.RosPack().get_path("perception_pkg")
+        model_path = rospy.get_param("~model_path", os.path.join(pkg_path, "best.pt"))
         self.conf_thres = rospy.get_param("~conf_threshold", 0.5)
-        self.show_window = rospy.get_param("~show_window", True)
+        self.show_window = rospy.get_param("~show_window", False)
         self.camera_info_topic = rospy.get_param("~camera_info_topic", "/xtion/rgb/camera_info")
         self.camera_frame = rospy.get_param("~camera_frame", "xtion_rgb_optical_frame")
         self.target_frame = rospy.get_param("~target_frame", "base_footprint")

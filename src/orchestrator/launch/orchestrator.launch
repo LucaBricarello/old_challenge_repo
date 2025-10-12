@@ -7,11 +7,11 @@
   <rosparam command="load" file="$(find orchestrator)/conf/orchestrator_config.yaml" />
 
   <!-- Launch perception nodes -->
-  <node pkg="perception_pkg" type="table_det2.py" name="table_plane_ident" output="screen"/>
-  <node pkg="perception_pkg" type="grasp_pose_srv.py" name="grasp_pose_service_on_request" output="screen"/>
-  <node pkg="perception_pkg" type="landmark_object_map.py" name="semantic_slam_node" output="screen"/>
-  <node pkg="perception_pkg" type="object_detection.py" name="yolo_detector" output="screen">
-    <param name="model_path" value="$(find perception_pkg)/weights/best.pt"/>
+  <node pkg="perception_pkg" type="table_det2.py" name="table_plane_ident" output="log"/>
+  <node pkg="perception_pkg" type="grasp_pose_srv.py" name="grasp_pose_service_on_request" output="log"/>
+  <node pkg="perception_pkg" type="landmark_object_map.py" name="semantic_slam_node" output="log"/>
+  <node pkg="perception_pkg" type="object_detection.py" name="yolo_detector" output="log">
+    <param name="model_path" value="$(find perception_pkg)/best.pt"/>
   </node>
   <!-- NB: to see the log of one node do:
   
@@ -30,6 +30,6 @@
        - The 'name' 'gripper_monitor_node' is crucial. It ensures the node picks up
          parameters defined under 'gripper_monitor_node:' in the YAML via '~param_name' access.
          The Python node's rospy.init_node() call must also use 'gripper_monitor_node'. -->
-  <node pkg="orchestrator" type="gripper_monitor_simple.py" name="gripper_monitor_node" output="screen" />
+  <!-- <node pkg="orchestrator" type="gripper_monitor_simple.py" name="gripper_monitor_node" output="screen" /> -->
   
 </launch>

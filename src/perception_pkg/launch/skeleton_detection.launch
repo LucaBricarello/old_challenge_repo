@@ -8,7 +8,7 @@
     <arg name="camera_info_topic" default="/xtion/rgb/camera_info"/>
 
     <!-- ======= NODO: Skeleton Detection ======= -->
-    <node pkg="perception_pkg" type="skeleton_detection.py" name="skeleton_detection_node" output="screen">
+    <node pkg="perception_pkg" type="skeleton_detection.py" name="skeleton_detection_node" output="log">
         <param name="disp_result" value="$(arg result_flag)"/>
         <param name="rgb_topic" value="$(arg rgb_topic)"/>
         <param name="depth_topic" value="$(arg depth_topic)"/>
@@ -16,5 +16,5 @@
     </node>
 
     <!-- ======= NODO: Landmark Object Map ======= -->
-    <node pkg="perception_pkg" type="landmark_object_map.py" name="landmark_object_map_node" output="screen"/>
+    <node pkg="perception_pkg" type="landmark_object_map.py" name="landmark_object_map_node" output="log"/>
 </launch>

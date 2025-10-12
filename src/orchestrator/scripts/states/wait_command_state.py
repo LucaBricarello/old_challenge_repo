@@ -42,7 +42,7 @@ class WaitCommand(smach.State):
             # Controlla che sia un tool valido
             valid_Colors = ['Red', 'Blue', 'Green', 'Yellow']
 
-            if tool_name not in valid_tools:
+            if selected_color not in valid_Colors:
                 rospy.logwarn(f"Invalid color '{selected_color}'. Valid colors are: {valid_Colors}")
                 userdata.color = None
                 userdata.tool_type = None
