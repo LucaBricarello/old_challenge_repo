@@ -145,9 +145,11 @@ class SemanticSLAM:
             "objects": self.objects
         }
         
+        temp_path = self.filepath + ".tmp"
         try:
-            with open(self.filepath, "w") as f:
+            with open(temp_path, "w") as f:
                 yaml.dump(map_data, f, default_flow_style=False)
+            os.replace(temp_path, self.filepath)  # sostituisce in modo atomico
             rospy.loginfo(f"[SLAM] Mappa salvata in {self.filepath}")
         except Exception as e:
             rospy.logwarn(f"Errore salvataggio mappa: {e}")

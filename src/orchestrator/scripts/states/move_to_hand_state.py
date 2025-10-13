@@ -7,7 +7,6 @@ from tf.transformations import quaternion_from_matrix
 import numpy as np
 import math
 
-
 class MoveToHand(smach.State):
 
     def __init__(self, arm_group):
@@ -19,17 +18,14 @@ class MoveToHand(smach.State):
         self.data = None
         self.path = rospy.get_param("/map_file")
         
-        try:
-            with open(self.path, "r") as f:
-                self.data= yaml.load_all(f)
-        except Exception as e:
-            rospy.logwarn(f"Error to get palm data from map: {e}")
+
         
         
         rospy.loginfo("Connected to service to get hand position.")
         rospy.loginfo("MoveToHand state initialized. Using MoveIt to move arm.")
 
-    def __quaternion_from_normal(normal):
+    def __quaternion_from_normal(self,normal):
+       
         normal = np.array(normal) / np.linalg.norm(normal)
         z_axis = normal
 
@@ -47,18 +43,31 @@ class MoveToHand(smach.State):
         return quaternion_from_matrix(R)
 
     def execute(self, userdata):
+         
+        try:
+            with open(self.path, "r") as f:
+                self.data= yaml.safe_load(f)
+        except Exception as e:
+            rospy.logwarn(f"Error to get palm data from map: {e}")
+            
+            
+            
         # retrieve hand position by calling service
-        palm = self.data["landamrks"][userdata.target_id]
-        
+        print("PORCODDIIIIIOOOOOOOOOOOOOOOOOOO",userdata.target_id,type(userdata.target_id))
+        palm = {}
+        while(not palm):
+            palm = self.data["landmarks"][userdata.target_id]
+            
+        print("PORCODDIIIIIOOOOOOOOOOOOOOOOOOO222222",palm, type(palm))
         pos_palm = palm["pos_center"]
         
         norm_palm = palm["pos_norm"]
         
         target_pose = PoseStamped()
-        
+        normal_vec = [norm_palm["x"], norm_palm["y"], norm_palm["z"]]
         try:
             # calcolo il quaternione
-            qx, qy, qz, qw = self.__quaternion_from_normal(norm_palm)
+            qx, qy, qz, qw = self.__quaternion_from_normal(normal_vec)
             
             # build pose msg
             target_pose.header.frame_id = "base_footprint" 
@@ -70,26 +79,20 @@ class MoveToHand(smach.State):
             target_pose.pose.orientation.z = qz # ros param get
             target_pose.pose.orientation.w = qw # ros param get
         except Exception as e:
-            rospy.logerr("Unexpected Error: MoveToHand")
+            rospy.logerr(f"Unexpected Error: MoveToHand {e}")
             return 'aborted'
         
         rospy.loginfo("Moving to hand pose...")
 
         try:
             # Imposta la posa target
-            self.group.set_pose_target(target_pose)
+            self.arm.set_pose_target(target_pose)
 
-            # Pianifica
-            plan = self.group.plan()
-
-            if not plan or len(plan.joint_trajectory.points) == 0:
-                rospy.logerr("MoveToHand: no plan found!")
-                return 'aborted'
 
             # Esegui
-            result = self.group.go(wait=True)
-            self.group.stop()
-            self.group.clear_pose_targets()
+            result = self.arm.go(wait=True)
+            self.arm.stop()
+            self.arm.clear_pose_targets()
 
             branch = userdata.command_type
 
